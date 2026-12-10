@@ -68,6 +68,15 @@ const MAKE = {
     add(g, new THREE.SphereGeometry(0.045, 16, 12), m, 0.17, -0.2, 0.02); add(g, new THREE.SphereGeometry(0.027, 14, 10), m, 0.23, -0.29, 0.03);
     return { tick: (t, k) => { c.scale.setScalar(1 + Math.sin(t * 2) * 0.02 + k * 0.15); dots.forEach((d, i) => { d.position.y = 0.01 + Math.max(0, Math.sin(t * 5 - i * 0.8)) * 0.035; }); } };
   },
+  /* 抢来的麦克风 */
+  mic(g) {
+    const m = new THREE.Group(); g.add(m);
+    add(m, new THREE.CylinderGeometry(0.042, 0.028, 0.27, 24), mat(0x26307a), 0, 0, 0);
+    add(m, new THREE.TorusGeometry(0.052, 0.014, 12, 28), mat(0xffbf4d), 0, 0.14, 0).rotation.x = Math.PI / 2;
+    add(m, new THREE.SphereGeometry(0.082, 28, 20), mat(0xe9ecf8, { metalness: 0.35, roughness: 0.45 }), 0, 0.2, 0);
+    const n = [['♪', 0.16, '#ee6f4c'], ['♫', -0.15, '#466abb']].map(([c, x, col]) => { const o = add(g, new THREE.PlaneGeometry(0.16, 0.16), face(1, 1, (k, w, h) => { k.fillStyle = col; k.font = `700 ${w * 0.8}px "Apple Symbols","Segoe UI Symbol",sans-serif`; k.textAlign = 'center'; k.textBaseline = 'middle'; k.fillText(c, w / 2, h / 2); }, 128), x, 0.3, 0.04); o.castShadow = false; return o; });
+    return { tick: (t, k) => { m.rotation.z = -0.35 + Math.sin(t * 1.4) * 0.05 + Math.sin(t * 12) * 0.22 * k; n.forEach((o, i) => { const p = (t * 0.5 + i * 0.5) % 1; o.position.y = 0.2 + p * 0.3; o.scale.setScalar(Math.max(0.001, Math.sin(p * Math.PI) * (0.6 + k * 0.6))); }); } };
+  },
   /* 半雨半晴的云：戳一下就放晴 */
   cloud(g) {
     const wet = new THREE.Color(0x93a5d8), dry = new THREE.Color(0xffffff);

@@ -6,7 +6,7 @@ import { fontsReady } from './fonts.js';
 const W = 1080, H = 1920;
 const FONT = '"MZ Round", "PingFang SC", "Microsoft YaHei", sans-serif';
 const SKIN = {
-  cyber: { bg: '#1b2fff', moon: '#5d78ff', fg: '#ffffff', dim: '#ced5ff', main: '#ffbf4d', mainInk: '#0d1233', chip: '#ffffff', chipInk: '#0d1233', label: '赛博纪元' },
+  cyber: { bg: '#1b2fff', moon: '#5d78ff', fg: '#ffffff', dim: '#ced5ff', main: '#ffbf4d', mainInk: '#0d1233', chip: '#ffffff', chipInk: '#0d1233', label: '赛博纪元', city: 'assets/img/cyber/city.webp' },
   y2036: { bg: '#ffe0bb', moon: '#fff3df', fg: '#3a2417', dim: '#87664e', main: '#ee6f4c', mainInk: '#ffffff', chip: '#ffffff', chipInk: '#3a2417', label: '2036 · 十年后' },
 };
 
@@ -56,6 +56,10 @@ export async function makePoster({ name, file, tags, skin, art }) {
   g.save();
   g.beginPath(); g.roundRect(wx, wy, ww, wh, 72); g.clip();
   g.fillStyle = K.moon; g.fillRect(wx, wy, ww, wh);
+  if (K.city) {
+    const im = await loadImg(K.city).catch(() => null);
+    if (im) { const ih = wh * 0.72, iw = ih * im.width / im.height; g.drawImage(im, W / 2 - iw / 2, wy + wh - ih, iw, ih); }
+  }
   const bmp = await photoBitmap(file);
   if (bmp) drawCover(g, bmp, wx, wy, ww, wh);
   else if (art) {

@@ -1,5 +1,5 @@
 /* 声音：优先放 config.js 里 AUDIO 列的音频文件；文件缺失或还没载好时，退回现场合成的音效。 */
-import { AUDIO } from './config.js';
+import { AUDIO, SYS } from './config.js';
 
 /* 摇盒录音里每一下碰撞的起点（秒），长按时随机抽着放 */
 const HITS = [0.13, 0.25, 0.45, 0.87, 0.98, 1.13, 1.23, 1.49, 1.81, 2.13, 2.45];
@@ -63,7 +63,7 @@ export class Sound {
   _play(name, o = {}) {
     const c = { ...AUDIO.sfx[name], ...o }, buf = this.bufs[c.src];
     if (!buf) return null;
-    const ctx = this.ctx, t = ctx.currentTime, s = ctx.createBufferSource(), g = ctx.createGain();
+    const ctx = this.ctx, t = ctx.currentTime + (c.at ?? 0), s = ctx.createBufferSource(), g = ctx.createGain();
     const len = Math.min(c.len ?? 9, buf.duration - c.from), fade = Math.min(c.fade ?? 0.05, len);
     s.buffer = buf;
     g.gain.setValueAtTime(c.vol, t);
@@ -277,29 +277,37 @@ export class Sound {
   }
 
   /* ---------- 语音：有 mp3 播放 mp3，没有就用“小人说话”的合成声 ---------- */
-  /* 返回整段要说多少毫秒。pre 是先放的音效名（比如警报），放完再接配音 */
-  async speak(text, src, pre) {
+  /* pre / post 的素材：AUDIO.sfx 里的音效，或 SYS 里的系统播报。返回 { len, start(秒后) } */
+  async _side(name) {
+    if (!name) return null;
+    const def = SYS[name], fx = AUDIO.sfx[def ? def.sfx : name] && (def ? def.sfx : name);
+    if (fx) return { len: AUDIO.sfx[fx].len, start: (t) => this._play(fx, { at: t }) };
+    const buf = def?.src && await this.loadVoice(def.src);
+    return buf ? { len: buf.duration, start: (t) => this._say(buf, t) } : null;
+  }
+  _say(buf, t = 0) {
+    const g = this.ctx.createGain(), s = this.ctx.createBufferSource();
+    g.gain.value = 0.95;
+    s.buffer = buf; s.connect(g).connect(this.master); s.start(this.ctx.currentTime + t);
+    return s;
+  }
+  /* 依次放 pre（警报或播报）→ 她的声音 → post。返回每一段多少毫秒 { lead, main, tail } */
+  async speak(text, src, pre, post) {
     this.stopVoice();
     const id = this.voiceId = {};
     if (src && this.ctx) {
-      const buf = await this.loadVoice(src);
-      if (this.voiceId !== id) return 0;           // 等文件的时候已经点了别的
+      const [a, buf, b] = await Promise.all([this._side(pre), this.loadVoice(src), this._side(post)]);
+      if (this.voiceId !== id) return null;        // 等文件的时候已经点了别的
       if (buf) {
-        const ctx = this.ctx, g = ctx.createGain(), list = [];
-        const gap = pre ? AUDIO.sfx[pre].len : 0;
-        g.gain.value = 0.95;
-        g.connect(this.master);
-        if (pre) list.push(this._play(pre));
-        const s = ctx.createBufferSource();
-        s.buffer = buf; s.connect(g); s.start(ctx.currentTime + gap);
-        list.push(s);
-        this.current = list;
-        this.duck(gap + buf.duration, 0.45);       // 说话时配乐压到原来的 18% 左右，说完自动恢复
+        const lead = a ? a.len + 0.1 : 0, tail = b ? b.len + 0.15 : 0, all = lead + buf.duration + tail;
+        this.current = [a?.start(0), this._say(buf, lead), b?.start(lead + buf.duration + 0.15)];
+        this.busyTo = this.ctx.currentTime + all;
+        this.duck(all, 0.45);                      // 说话时配乐压低，说完自动恢复
         this.played?.(src.split('/').pop());
-        return (gap + buf.duration) * 1000;
+        return { voiced: true, lead: lead * 1000, main: buf.duration * 1000, tail: tail * 1000 };
       }
     }
-    if (!this.ok) return 0;
+    if (!this.ok) return { lead: 0, main: 0, tail: 0 };
     const chars = [...text].filter((c) => !/[\s，。、！？：（）“”…,.!?]/.test(c));
     const step = this.world === 'cyber' ? 0.062 : 0.078;
     const baseF = this.world === 'cyber' ? 620 : 440;
@@ -309,8 +317,22 @@ export class Sound {
       if (this.world === 'cyber') this._tone({ type: 'square', f, t: k * step, d: 0.045, v: 0.03, wet: 0.08, filter: { type: 'bandpass', f: 1400, q: 2 } });
       else this._tone({ type: 'triangle', f, t: k * step, a: 0.01, d: 0.07, v: 0.07, wet: 0.25 });
     });
-    return Math.min(chars.length, 26) * step * 1000;
+    return { lead: 0, main: Math.min(chars.length, 26) * step * 1000, tail: 0 };
   }
+  /* 单独放一条系统播报，返回毫秒数；她正在说话时不插嘴，返回 0 */
+  async sys(line) {
+    if (!this.ok || !line?.src || this.talking) return 0;
+    const id = this.voiceId = {};
+    const buf = await this.loadVoice(line.src);
+    if (!buf || this.voiceId !== id || this.muted) return 0;
+    this.current?.forEach((s) => { try { s?.stop(); } catch { /* 已经放完 */ } });
+    this.current = [this._say(buf)];
+    this.busyTo = this.ctx.currentTime + buf.duration;
+    this.duck(buf.duration, 0.5);
+    this.played?.(line.src.split('/').pop());
+    return buf.duration * 1000;
+  }
+  get talking() { return !!this.current && this.ctx.currentTime < this.busyTo; }
   stopVoice() {
     this.voiceId = null;
     if (!this.current) return;

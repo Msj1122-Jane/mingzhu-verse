@@ -21,6 +21,7 @@ STYLE = {
   'mind':   dict(wet=[HighpassFilter(300), Delay(0.19, 0.35, 1.0), Reverb(0.6, 0.5, 1.0, 0.0, 1.0)], mix=0.30),                          # 脑内开会
   'stage':  dict(wet=[HighpassFilter(250), Delay(0.085, 0.1, 1.0), Reverb(0.45, 0.45, 1.0, 0.0, 1.0)], mix=0.20),                        # 说书的小剧场
   'ktv':    dict(wet=[HighpassFilter(250), Delay(0.23, 0.28, 1.0), Reverb(0.75, 0.4, 1.0, 0.0, 1.0)], mix=0.30),                         # KTV 包房
+  'sys':    dict(wet=[HighpassFilter(350), Bitcrush(7), Chorus(rate_hz=1.6, depth=0.25, centre_delay_ms=7, feedback=0.1, mix=1.0), Delay(0.045, 0.25, 1.0)], mix=0.32, pitch=1.5, ding=True, post=[PeakFilter(1800, 2.5, 0.8)]),   # 小机器人：略升调、一点电子颗粒，前面带“叮咚”
   'radio':  dict(wet=[HighpassFilter(200), Reverb(0.25, 0.6, 1.0, 0.0, 0.8)], mix=0.08, post=[LowShelfFilter(180, 2.5, 0.7)]),            # 深夜电台，贴近、偏暖
 }
 # 成品名: (干声, 风格, 尾巴留多长秒, 美化参数)
@@ -28,9 +29,21 @@ CLIPS = {
   'zheergen_cyber': ('real/vo_m01_zheergen', 'cyber', .5, {'air': 3.5}), 'zheergen_2036': ('real/vo_m01_zheergen', 'real', .3, {'air': 3.5}),
   'deyun_cyber': ('real/vo_m02_deyun', 'stage', .7, {}),       'deyun_2036': ('real/vo_m02_deyun', 'stage', .7, {}),
   'orange_cyber': ('real/vo_m03_orange', 'cyber', .5, {'air': 6}), 'orange_2036': ('real/vo_m03_orange', 'real', .3, {'air': 6}),
-  'sailor': ('real/vo_m03_sailor', 'cyber', .5, {'air': 3.5}),           'singing': ('real/vo_m04_weather', 'ktv', 1.6, {'presence': 2}),
+  'sailor': ('real/vo_m03_sailor', 'cyber', .5, {'air': 3.5}),           'singing': ('real/vo_m04_weather', 'ktv', 1.6, {'presence': 2, 'cut': 9.2}),
   'review': ('real/vo_m04_review', 'mind', 1.2, {'air': 6}),   'ending': ('real/vo_ending_cta', 'radio', .6, {'mud': -3, 'air': 6}),
 }
+# 生成的台词：voice-src/ai、voice-src/sys 里有什么就加工什么
+AI_STYLE = {'cloud': 'cyber', 'cheese': 'real'}
+for f in sorted((SRC / 'ai').glob('*.wav')):
+    st = AI_STYLE.get(f.stem, 'cyber' if f.stem.endswith('cyber') else 'radio' if f.stem.startswith('real') else 'real')
+    CLIPS[f'ai/{f.stem}'] = (f'ai/{f.stem}', st, .4, {'air': 3.5})
+for f in sorted((SRC / 'sys').glob('*.wav')): CLIPS[f'sys/{f.stem}'] = (f'sys/{f.stem}', 'sys', .35, {'mud': -5, 'air': 3})
+
+def ding():
+    t = np.arange(int(.42 * SR)) / SR; y = np.zeros_like(t)
+    for f0, t0 in ((1318.5, 0), (1975.5, .11)):
+        u = np.clip(t - t0, 0, None); y += (t >= t0) * np.exp(-u * 13) * (np.sin(2 * np.pi * f0 * u) + .35 * np.sin(2 * np.pi * f0 * 2 * u) + .12 * np.sin(2 * np.pi * f0 * 3 * u))
+    return (y * .16 * np.minimum(1, (t[-1] - t) / .03)).astype(np.float32)
 
 def load(p):
     with AudioFile(str(p)).resampled_to(SR) as f: x = f.read(f.frames)
@@ -51,12 +64,15 @@ def master(y, lufs=-14.5, peak=-1.5):
 def save(name, y):
     with AudioFile(str(OUT / f'{name}.mp3'), 'w', SR, y.shape[0], quality=128) as f: f.write(y)
 def render(name, src, style, tail, kw):
-    x = trim(load(next(SRC.glob(src + '.*')))); x = np.pad(x, ((0, 0), (0, int(tail * SR))))
+    kw = dict(kw); x = trim(load(next(SRC.glob(src + '.*')))[:, :int(kw.pop('cut', 999) * SR)]); x = np.pad(x, ((0, 0), (0, int(tail * SR))))
     x = x * 10 ** ((-20 - pl.Meter(SR).integrated_loudness(x.T)) / 20)
-    s = STYLE[style]; d = np.repeat(Pedalboard(clean(**kw))(x, SR), 2, 0); w = Pedalboard(s['wet'])(d, SR, reset=True)
+    s = STYLE[style]
+    if s.get('pitch'): x = Pedalboard([PitchShift(s['pitch'])])(x, SR)
+    d = np.repeat(Pedalboard(clean(**kw))(x, SR), 2, 0); w = Pedalboard(s['wet'])(d, SR, reset=True)
     y = d + w * s['mix']
     y = Pedalboard(s.get('post', []) or [Gain(0)])(y, SR); k = int(min(tail, .4) * SR); y[:, -k:] *= np.linspace(1, 0, k) ** 1.5
-    y = master(y); save(name, y); return y
+    if s.get('ding'): b = ding(); y = np.pad(y, ((0, 0), (int(.30 * SR), 0))); y[:, :len(b)] += b
+    y = master(y); (OUT / name).parent.mkdir(parents=True, exist_ok=True); save(name, y); return y
 if __name__ == '__main__':
     OUT.mkdir(exist_ok=True)
     for n, c in CLIPS.items():

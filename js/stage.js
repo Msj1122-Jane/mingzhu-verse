@@ -178,7 +178,7 @@ function buildBase(world, rarity) {
 /* ========================================================================
    环境：两个宇宙是两间颜色不同的摄影棚 —— 渐变背景、一颗大圆月、一块圆形展台
    ======================================================================== */
-function buildStudio({ top, mid, bottom, moon, deck, sunColor, sunI, sky, ground, hemiI, env, dustColor }) {
+function buildStudio({ top, mid, bottom, moon, deck, sunColor, sunI, sky, ground, hemiI, env, dustColor, city }) {
   const g = new THREE.Group();
   const bg = canvasTexture(16, 512, (c, w, h) => {
     const grd = c.createLinearGradient(0, 0, 0, h);
@@ -188,6 +188,14 @@ function buildStudio({ top, mid, bottom, moon, deck, sunColor, sunI, sky, ground
   const disc = new THREE.Mesh(new THREE.CircleGeometry(4, 128), new THREE.MeshBasicMaterial({ color: moon, toneMapped: false }));
   disc.position.set(0, 1.9, -9);
   g.add(disc);
+  if (city) {                              // 远处的城市：光环正好套在圆月外面，图没载到就还是纯色背景
+    const mat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, toneMapped: false });
+    const far = new THREE.Mesh(new THREE.PlaneGeometry(21.8, 21.8 * city.ratio), mat);
+    far.position.set(...city.at);
+    far.renderOrder = -1;
+    g.add(far);
+    new THREE.TextureLoader().load(city.src, (t) => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; mat.map = t; mat.opacity = city.opacity; mat.needsUpdate = true; });
+  }
 
   const stage = new THREE.Mesh(new THREE.CylinderGeometry(13, 13, 0.24, 200), new THREE.MeshStandardMaterial({ color: deck, roughness: 0.95 }));
   stage.position.set(0, -0.12, 6.4);   // 前沿伸到镜头后面，画面里只看得到后面那条弧
@@ -213,7 +221,7 @@ function buildStudio({ top, mid, bottom, moon, deck, sunColor, sunI, sky, ground
   g.add(dust.points);
   return { group: g, bg, env, exposure: 1, lights: { key: sun }, update(t) { dust.update(t); disc.position.y = 1.9 + Math.sin(t * 0.4) * 0.08; } };
 }
-const buildCyberEnv = () => buildStudio({ top: '#1a2cf5', mid: '#2f49ff', bottom: '#1a2be0', moon: 0x5d78ff, deck: 0x4560ff, sunColor: 0xffffff, sunI: 2.1, sky: 0xffffff, ground: 0x8a96ee, hemiI: 1.4, env: 0.35, dustColor: 0xffffff });
+const buildCyberEnv = () => buildStudio({ top: '#1a2cf5', mid: '#2f49ff', bottom: '#1a2be0', moon: 0x5d78ff, deck: 0x4560ff, sunColor: 0xffffff, sunI: 2.1, sky: 0xffffff, ground: 0x8a96ee, hemiI: 1.4, env: 0.35, dustColor: 0xffffff, city: { src: 'assets/img/cyber/city.webp', ratio: 0.4163, at: [0, 2.4, -9.6], opacity: 0.85 } });
 const buildRealEnv = () => buildStudio({ top: '#ffdcb5', mid: '#ffe9cf', bottom: '#ffd3a8', moon: 0xfff5e4, deck: 0xffe2c0, sunColor: 0xfff0d8, sunI: 2.1, sky: 0xffffff, ground: 0xeccba6, hemiI: 1.4, env: 0.3, dustColor: 0xffffff });
 
 function makeDust(n, color, size, xr, yr, zr, blending = THREE.AdditiveBlending, opacity = 0.7) {
