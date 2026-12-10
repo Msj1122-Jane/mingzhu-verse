@@ -73,7 +73,7 @@ const POSES = {
   'cyber-speak': { l: [-0.55, 0.25], r: [-1.5, -0.12], tilt: -0.05 },
   'cyber-ssr': { l: [0.1, 0.35], r: [-2.55, -0.25], tilt: 0.06 },
   'y2036-listen': { l: [-0.75, 0.2], r: [-0.95, -0.28], tilt: 0.1 },
-  'y2036-eat': { l: [-2.55, 0.25], r: [-1.1, -0.35], tilt: -0.1, smile: true },
+  'y2036-eat': { l: [-1.05, 0.36], r: [-1.05, -0.36], tilt: -0.1, smile: true },
   'y2036-speak': { l: [-0.9, 0.3], r: [-0.45, -0.55], tilt: 0 },
   'y2036-ssr': { l: [-0.95, 0.42], r: [-0.95, -0.42], tilt: 0.14, smile: true },
 };
@@ -252,17 +252,23 @@ function holoPanel(M, w, h, kind) {
         const v = Math.abs(Math.sin(i * 0.55 + t * 3.1) * Math.sin(i * 0.37 + t * 1.3)) * 170 + 26;
         pill(52 + i * 38, 160 - v / 2, 24, v, i % 3 === 1 ? acc : ink);
       }
-    } else if (kind === 'logic') {
-      const v = Math.min(100, Math.floor(60 + ((t * 25) % 60)));
+    } else if (kind === 'jump') {
       g.font = '700 130px "MZ Round", sans-serif';
-      g.fillText(`${v}%`, 44, 180);
-      pill(46, 226, 420, 36, '#e3e7ff');
-      pill(46, 226, 420 * (v / 100), 36, acc);
+      g.fillText('1.2米', 44, 170);
+      g.font = '500 44px "MZ Round", sans-serif';
+      g.fillText('跳远 · 尺子量的', 50, 232);
+      pill(46, 258, 420, 26, '#e3e7ff');
+      pill(46, 258, 420 * (0.3 + 0.05 * Math.sin(t * 3)), 26, acc);
     } else if (kind === 'sleep') {
       g.font = '700 130px "MZ Round", sans-serif';
-      g.fillText('0.1秒', 48, 176);
+      g.fillText('23:00', 48, 176);
       g.font = '500 48px "MZ Round", sans-serif';
-      g.fillText('入睡', 54, 256);
+      g.fillText('准时断电', 54, 256);
+    } else {
+      // 其余当作台词气泡：字跟着笑声抖
+      g.font = '700 130px "MZ Round", sans-serif';
+      g.textAlign = 'center';
+      [...kind].forEach((ch, i, all) => g.fillText(ch, 256 + (i - (all.length - 1) / 2) * 136, 206 + Math.sin(t * 7 + i) * 12));
     }
     tex.needsUpdate = true;
   };
@@ -271,55 +277,60 @@ function holoPanel(M, w, h, kind) {
   return p;
 }
 
-function mechaCat(M, scale = 1) {
+/* 脑洞档案盒：亮色盒盖，正面贴着“未实施” */
+function ideaBox(M, scale = 1) {
   const g = new THREE.Group();
-  g.add(box(0.26, 0.17, 0.36, M.dark, 0, 0.12, 0));
-  g.add(box(0.2, 0.17, 0.16, M.dark, 0, 0.26, 0.15));
-  for (const s of [-1, 1]) {
-    const ear = mesh(new THREE.ConeGeometry(0.045, 0.09, 4), M.dark, s * 0.06, 0.38, 0.15);
-    ear.rotation.y = Math.PI / 4;
-    g.add(ear);
-    g.add(box(0.04, 0.02, 0.01, M.glow, s * 0.05, 0.27, 0.235));
-    for (const z of [-0.12, 0.12]) g.add(box(0.05, 0.06, 0.05, M.prop, s * 0.09, 0.03, z));
-  }
-  const tail = box(0.03, 0.03, 0.2, M.glow, 0, 0.22, -0.25);
-  tail.rotation.x = -0.7;
-  g.add(tail);
+  g.add(box(0.34, 0.24, 0.24, M.dark, 0, 0.12, 0));
+  g.add(box(0.37, 0.05, 0.27, M.prop, 0, 0.265, 0));
+  const tag = mesh(new THREE.PlaneGeometry(0.27, 0.12), new THREE.MeshBasicMaterial({ map: signTexture(['未实施'], { w: 360, h: 160, bg: '#ffffff', fg: '#26307a', size: 0.5 }), toneMapped: false }), 0, 0.12, 0.122);
+  g.add(tag);
   g.scale.setScalar(scale);
   return g;
 }
 
-function clayCat(M, color, scale = 1) {
-  const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.9 });
-  const g = new THREE.Group();
-  const body = sph(0.17, mat, 0, 0.14, 0, 24);
-  body.scale.set(1, 0.8, 1.25);
-  g.add(body);
-  const head = sph(0.13, mat, 0, 0.29, 0.14, 24);
-  g.add(head);
-  for (const s of [-1, 1]) {
-    const ear = mesh(new THREE.ConeGeometry(0.045, 0.08, 12), mat, s * 0.07, 0.4, 0.13);
-    ear.rotation.z = -s * 0.25;
-    g.add(ear);
-    const eye = mesh(new THREE.TorusGeometry(0.018, 0.006, 6, 12, Math.PI), M.eye, s * 0.05, 0.3, 0.26);
-    g.add(eye);
-  }
-  const tail = mesh(new THREE.CapsuleGeometry(0.03, 0.2, 4, 8), mat, 0, 0.18, -0.24);
-  tail.rotation.x = -0.9;
-  g.add(tail);
-  g.scale.setScalar(scale);
-  return g;
+/* 水墨虾：一张宣纸，两只虾 */
+function shrimpPaper() {
+  return canvasTexture(480, 640, (g, w, h) => {
+    g.fillStyle = '#fbf6ea'; g.fillRect(0, 0, w, h);
+    const ink = (a) => `rgba(38,36,34,${a})`;
+    const shrimp = (x, y, s, r) => {
+      g.save(); g.translate(x, y); g.rotate(r); g.scale(s, s); g.lineCap = 'round';
+      // 虾身：六节，一节比一节小，往下弯
+      for (let i = 0; i < 6; i++) {
+        const a = i * 0.27, cx = 34 + i * 27, cy = i * i * 3.4;
+        g.save(); g.translate(cx, cy); g.rotate(a);
+        g.fillStyle = ink(0.5 - i * 0.03); g.beginPath(); g.ellipse(0, 0, 17 - i * 0.6, 25 - i * 2.6, 0, 0, 7); g.fill();
+        g.strokeStyle = ink(0.45); g.lineWidth = 3;
+        if (i < 5) { g.beginPath(); g.moveTo(-2, 20 - i * 2); g.lineTo(-10, 42 - i * 2); g.stroke(); }
+        g.restore();
+      }
+      g.fillStyle = ink(0.6);
+      for (const a of [0.9, 1.5]) { g.save(); g.translate(186, 98); g.rotate(a); g.beginPath(); g.ellipse(20, 0, 24, 8, 0, 0, 7); g.fill(); g.restore(); }
+      // 虾头和眼睛
+      g.fillStyle = ink(0.68); g.beginPath(); g.moveTo(26, -25); g.quadraticCurveTo(-30, -26, -62, -4); g.quadraticCurveTo(-30, 26, 26, 26); g.closePath(); g.fill();
+      g.fillStyle = ink(0.95); for (const e of [-14, 10]) { g.beginPath(); g.ellipse(-40, e, 9, 5, 0, 0, 7); g.fill(); }
+      // 长钳和虾须
+      g.strokeStyle = ink(0.75); g.lineWidth = 5;
+      for (const d of [-1, 1]) { g.beginPath(); g.moveTo(-30, d * 18); g.lineTo(-84, d * 52); g.lineTo(-150, d * 40); g.stroke(); g.lineWidth = 7; g.beginPath(); g.moveTo(-150, d * 40); g.lineTo(-184, d * 34); g.stroke(); g.lineWidth = 5; }
+      g.strokeStyle = ink(0.5); g.lineWidth = 2.4;
+      for (const d of [-1, 1]) { g.beginPath(); g.moveTo(-58, d * 4); g.bezierCurveTo(-130, d * 4, -120, d * 110, 40, d * 120); g.stroke(); }
+      g.restore();
+    };
+    shrimp(250, 190, 1, -0.2); shrimp(220, 440, 0.86, 0.35);
+    g.fillStyle = '#d8402a'; g.beginPath(); g.roundRect(w - 92, h - 100, 52, 60, 8); g.fill();
+    g.fillStyle = '#fff'; g.font = '700 34px "MZ Round",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('珠', w - 66, h - 69);
+  });
 }
 
 function signTexture(lines, opts = {}) {
-  const { w = 512, h = 160, bg = '#f3ede2', fg = '#1e1c18', accent = '#e2512a' } = opts;
+  const { w = 512, h = 160, bg = '#f3ede2', fg = '#1e1c18', accent = '#e2512a', size = 0.32 } = opts;
   return canvasTexture(w, h, (g) => {
     g.fillStyle = bg;
     g.fillRect(0, 0, w, h);
     g.fillStyle = fg;
     g.textAlign = 'center';
     g.textBaseline = 'middle';
-    g.font = `700 ${Math.round(h * 0.32)}px "MZ Round",sans-serif`;
+    g.font = `700 ${Math.round(h * size)}px "MZ Round",sans-serif`;
     g.fillText(lines[0], w / 2, h * (lines[1] ? 0.42 : 0.52));
     if (lines[1]) {
       g.fillStyle = accent;
@@ -336,14 +347,17 @@ function buildProps(id, M, body, ticks, anchors) {
 
   switch (id) {
     case 'cyber-listen': {
-      // 悬浮控制台 + 三块弧形声波屏
+      // 说相声的桌子（折扇、醒木、话筒）+ 两个台词气泡 + 现场笑声
       const slab = box(1.0, 0.05, 0.36, M.dark, 0, 0.72, 0.5);
       g.add(slab);
       const edge = box(1.0, 0.012, 0.012, M.glow, 0, 0.75, 0.68);
       g.add(edge);
+      g.add(box(0.14, 0.05, 0.08, M.prop, -0.32, 0.79, 0.52));
+      g.add(cyl(0.01, 0.01, 0.16, M.metal, 0.3, 0.83, 0.55, 10));
+      g.add(sph(0.045, M.glow, 0.3, 0.93, 0.55, 18));
       const panels = [];
-      for (const [x, ry, s] of [[-0.66, 0.55, 0.8], [0.66, -0.55, 0.8], [0, 0, 0.62]]) {
-        const p = holoPanel(M, 0.62 * s, 0.39 * s, 'wave');
+      for (const [x, ry, s, kind] of [[-0.66, 0.55, 0.8, '哈哈哈'], [0.66, -0.55, 0.8, '我去'], [0, 0, 0.62, 'wave']]) {
+        const p = holoPanel(M, 0.62 * s, 0.39 * s, kind);
         p.position.set(x, x === 0 ? 2.05 : 1.08, x === 0 ? -0.1 : 0.32);
         p.rotation.y = ry;
         g.add(p);
@@ -358,7 +372,7 @@ function buildProps(id, M, body, ticks, anchors) {
       break;
     }
     case 'cyber-eat': {
-      // 能量碗 + 半透明睡眠舱 + 0.1s 霓虹 + 漂浮 Zzz
+      // 一盘韭黄炒鸡蛋 + 半透明睡眠舱 + 23:00 断电牌 + 漂浮 Zzz
       const bowlPts = [[0.0, 0], [0.12, 0.005], [0.2, 0.06], [0.23, 0.15], [0.235, 0.16]].map(([r, y]) => new THREE.Vector2(r, y));
       const bowl = mesh(new THREE.LatheGeometry(bowlPts, 40), M.cloth2);
       bowl.material = M.cloth2.clone();
@@ -368,6 +382,13 @@ function buildProps(id, M, body, ticks, anchors) {
       const food = mesh(new THREE.CircleGeometry(0.215, 40), M.glow, 0, 1.005, 0.42);
       food.rotation.x = -Math.PI / 2;
       g.add(food);
+      const egg = new THREE.MeshStandardMaterial({ color: 0xffd23f, roughness: 0.6 }), chive = new THREE.MeshStandardMaterial({ color: 0xa9cf5a, roughness: 0.6 });
+      for (let i = 0; i < 18; i++) {
+        const a = i * 2.4, rr = 0.045 * Math.sqrt(i), y = 1.06 - rr * 0.22;
+        const bit = i % 2 ? mesh(new THREE.CapsuleGeometry(0.011, 0.1, 4, 8), chive, Math.cos(a) * rr, y, 0.42 + Math.sin(a) * rr) : sph(0.045, egg, Math.cos(a) * rr, y - 0.015, 0.42 + Math.sin(a) * rr, 14);
+        if (i % 2) bit.rotation.set(Math.PI / 2 - 0.2, 0, a * 1.7); else bit.scale.set(1.2, 0.6, 0.9);
+        g.add(bit);
+      }
       const pod = new THREE.Mesh(
         new THREE.CapsuleGeometry(0.72, 1.15, 8, 40),
         new THREE.MeshPhysicalMaterial({ color: 0xbfd8ff, roughness: 0.05, transparent: true, opacity: 0.08, depthWrite: false, side: THREE.DoubleSide, clearcoat: 1 })
@@ -407,13 +428,13 @@ function buildProps(id, M, body, ticks, anchors) {
       break;
     }
     case 'cyber-speak': {
-      // 发光辩论台 + 背后大屏
+      // 领奖台（放橘子）+ 跳远成绩牌
       const pod = box(0.62, 0.62, 0.34, M.dark, 0.38, 0.31, 0.62);
       g.add(pod);
       g.add(box(0.62, 0.012, 0.012, M.glow, 0.38, 0.63, 0.79));
       g.add(box(0.012, 0.62, 0.012, M.glow, 0.07, 0.31, 0.79));
       g.add(box(0.012, 0.62, 0.012, M.glow, 0.69, 0.31, 0.79));
-      const screen = holoPanel(M, 0.9, 0.56, 'logic');
+      const screen = holoPanel(M, 0.9, 0.56, 'jump');
       screen.position.set(-0.78, 1.72, -0.2);
       screen.rotation.y = 0.2;
       g.add(screen);
@@ -422,35 +443,26 @@ function buildProps(id, M, body, ticks, anchors) {
       break;
     }
     case 'cyber-ssr': {
-      // 环绕的机械猫军团
+      // 环绕的脑洞档案盒，手里举着灯泡
       const ring = new THREE.Group();
       const n = 6;
       for (let i = 0; i < n; i++) {
-        const c = mechaCat(M, 0.85);
+        const c = ideaBox(M, 0.95);
         const a = (i / n) * TAU;
         c.position.set(Math.sin(a) * 0.78, 0, Math.cos(a) * 0.78);
-        c.rotation.y = a + Math.PI / 2;
+        c.rotation.y = a;
         ring.add(c);
       }
       g.add(ring);
-      // 指挥棒
-      const baton = box(0.03, 0.03, 0.5, M.glow, 0, 0, -0.2);
-      arms.r.hand.add(baton);
+      const bulb = new THREE.Group();
+      bulb.add(cyl(0.035, 0.04, 0.08, M.metal, 0, -0.06, 0, 16));
+      bulb.add(sph(0.1, M.glow, 0, -0.18, 0, 24));
+      arms.r.hand.add(bulb);
       ticks.push((t) => { ring.rotation.y = t * 0.22; });
       break;
     }
     case 'y2036-listen': {
-      // 头戴耳机 + 桌面话筒 + ON AIR 灯牌
-      const band = mesh(new THREE.TorusGeometry(0.45, 0.028, 10, 40, Math.PI), M.dark, 0, 0.05, 0);
-      body.head.add(band);
-      for (const s of [-1, 1]) {
-        const cup = cyl(0.11, 0.11, 0.08, M.dark, s * 0.45, -0.02, 0, 28);
-        cup.rotation.z = Math.PI / 2;
-        body.head.add(cup);
-        const pad = cyl(0.085, 0.085, 0.02, M.cloth2, s * 0.405, -0.02, 0, 28);
-        pad.rotation.z = Math.PI / 2;
-        body.head.add(pad);
-      }
+      // 脱口秀：桌面话筒 + 爆满灯牌
       const desk = box(1.15, 0.06, 0.48, M.prop, 0, 0.66, 0.55);
       g.add(desk);
       for (const x of [-0.5, 0.5]) g.add(box(0.05, 0.66, 0.05, M.prop, x, 0.33, 0.55));
@@ -460,37 +472,26 @@ function buildProps(id, M, body, ticks, anchors) {
       const grill = mesh(new THREE.TorusGeometry(0.062, 0.008, 6, 20), M.metal, 0.42, 1.06, 0.62);
       grill.rotation.x = Math.PI / 2;
       g.add(grill);
-      const signMat = new THREE.MeshBasicMaterial({ map: signTexture(['ON AIR'], { bg: '#e2512a', fg: '#fff6ea', w: 256, h: 96 }) });
+      const signMat = new THREE.MeshBasicMaterial({ map: signTexture(['今晚爆满'], { bg: '#e2512a', fg: '#fff6ea', w: 256, h: 96 }) });
       const sign = mesh(new THREE.PlaneGeometry(0.42, 0.16), signMat, -0.62, 2.0, -0.3);
       sign.rotation.y = 0.35;
       g.add(sign);
-      const poster = mesh(new THREE.PlaneGeometry(0.62, 0.2), new THREE.MeshStandardMaterial({ map: signTexture(['明珠夜谈', 'EP.300'], { w: 512, h: 160 }), roughness: 0.9 }), 0.5, 1.95, -0.35);
+      const poster = mesh(new THREE.PlaneGeometry(0.62, 0.2), new THREE.MeshStandardMaterial({ map: signTexture(['明珠脱口秀', 'SOLD OUT'], { w: 512, h: 160 }), roughness: 0.9 }), 0.5, 1.95, -0.35);
       poster.rotation.y = -0.3;
       g.add(poster);
       ticks.push((t) => { signMat.color.setScalar(0.85 + 0.15 * Math.sin(t * 2.2)); });
       break;
     }
     case 'y2036-eat': {
-      // 举着烤串 + 手机云台 + 百万粉丝奖牌 + 小摊招牌
-      const skewer = new THREE.Group();
-      skewer.add(cyl(0.008, 0.008, 0.5, M.prop, 0, -0.2, 0, 8));
-      const meatMat = new THREE.MeshStandardMaterial({ color: 0x9a4a2a, roughness: 0.65 });
-      for (let i = 0; i < 3; i++) {
-        const m = box(0.085, 0.07, 0.085, meatMat, 0, -0.32 - i * 0.1, 0);
-        m.rotation.y = i * 0.6;
-        skewer.add(m);
-      }
-      skewer.rotation.x = Math.PI;
-      arms.l.hand.add(skewer);
-      const gimbal = new THREE.Group();
-      gimbal.add(cyl(0.022, 0.026, 0.22, M.dark, 0, -0.08, 0, 14));
-      const phone = box(0.18, 0.1, 0.012, M.dark, 0, 0.06, 0);
-      gimbal.add(phone);
-      const scr = mesh(new THREE.PlaneGeometry(0.16, 0.085), new THREE.MeshBasicMaterial({ color: 0xffc28a }), 0, 0.06, -0.008);
-      scr.rotation.y = Math.PI;
-      gimbal.add(scr);
-      gimbal.rotation.x = Math.PI - 1.1;
-      arms.r.hand.add(gimbal);
+      // 双手端着大碗面 + 奖牌 + 小摊招牌
+      const pts = [[0.0, 0], [0.12, 0.0], [0.22, 0.08], [0.28, 0.2]].map(([r, y]) => new THREE.Vector2(r, y));
+      const bowlMat = M.white.clone(); bowlMat.side = THREE.DoubleSide;
+      g.add(mesh(new THREE.LatheGeometry(pts, 40), bowlMat, 0, 0.82, 0.44));
+      const rim = mesh(new THREE.TorusGeometry(0.28, 0.012, 8, 48), M.glow, 0, 1.02, 0.44); rim.rotation.x = Math.PI / 2; g.add(rim);
+      const noodle = new THREE.MeshStandardMaterial({ color: 0xf3cf7a, roughness: 0.7 });
+      const soup = mesh(new THREE.CircleGeometry(0.255, 40), new THREE.MeshStandardMaterial({ color: 0xd98a3d, roughness: 0.5 }), 0, 0.99, 0.44); soup.rotation.x = -Math.PI / 2; g.add(soup);
+      for (let i = 0; i < 7; i++) { const n = mesh(new THREE.TorusGeometry(0.05 + (i % 3) * 0.035, 0.013, 8, 24), noodle, Math.cos(i * 2.1) * 0.08, 1.0 + i * 0.006, 0.44 + Math.sin(i * 2.1) * 0.08); n.rotation.x = Math.PI / 2 + Math.sin(i) * 0.2; g.add(n); }
+      for (const s of [-1, 1]) { const st = cyl(0.01, 0.01, 0.46, M.prop, 0.2 + s * 0.018, 1.14, 0.4, 8); st.rotation.set(0.1, 0, -0.62); g.add(st); }
       const medal = cyl(0.06, 0.06, 0.012, new THREE.MeshStandardMaterial({ color: 0xd8b25a, metalness: 0.7, roughness: 0.35 }), 0.15, 0.72, 0.29, 24);
       medal.rotation.x = Math.PI / 2 - 0.25;
       g.add(medal);
@@ -501,59 +502,67 @@ function buildProps(id, M, body, ticks, anchors) {
       awning.position.set(0, 2.25, -0.55);
       awning.rotation.x = 0.35;
       g.add(awning);
-      const sign = mesh(new THREE.PlaneGeometry(0.7, 0.22), new THREE.MeshStandardMaterial({ map: signTexture(['明珠探店', '1,000,000 FOLLOWERS']), roughness: 0.9 }), 0, 2.02, -0.62);
+      const sign = mesh(new THREE.PlaneGeometry(0.7, 0.22), new THREE.MeshStandardMaterial({ map: signTexture(['明珠探店', '早八开门 · 晚十关门']), roughness: 0.9 }), 0, 2.02, -0.62);
       g.add(sign);
       break;
     }
     case 'y2036-speak': {
-      // 发布会讲台 + 话筒 + 提词卡 + 工牌
+      // 画展台（放橘子）+ 水墨虾 + 画笔 + 马拉松号码布
       const lect = new THREE.Group();
       lect.add(box(0.56, 0.66, 0.36, M.prop, 0, 0.33, 0));
       lect.add(box(0.62, 0.04, 0.42, M.white, 0, 0.68, 0));
-      const plate = mesh(new THREE.PlaneGeometry(0.36, 0.12), new THREE.MeshStandardMaterial({ map: signTexture(['新闻发布会', 'PRESS 2036'], { w: 512, h: 170 }), roughness: 0.9 }), 0, 0.45, 0.181);
-      lect.add(plate);
-      lect.add(cyl(0.008, 0.008, 0.3, M.metal, 0.12, 0.83, 0.05, 8));
-      lect.add(sph(0.04, M.dark, 0.12, 0.99, 0.08, 14));
+      lect.add(mesh(new THREE.PlaneGeometry(0.36, 0.12), new THREE.MeshStandardMaterial({ map: signTexture(['明珠画展', 'EXHIBITION 2036'], { w: 512, h: 170 }), roughness: 0.9 }), 0, 0.45, 0.181));
       lect.position.set(0.4, 0, 0.66);
       lect.rotation.y = -0.25;
       g.add(lect);
-      const card = box(0.16, 0.22, 0.008, M.white, 0, -0.04, 0.03);
-      card.rotation.x = -0.6;
-      arms.l.hand.add(card);
-      const lanyard = mesh(new THREE.TorusGeometry(0.16, 0.008, 6, 30, Math.PI), M.glow, 0, 1.05, 0.12);
-      lanyard.rotation.z = Math.PI;
-      lanyard.rotation.x = -0.35;
-      g.add(lanyard);
-      const badge = mesh(new THREE.PlaneGeometry(0.11, 0.15), new THREE.MeshStandardMaterial({ map: signTexture(['明珠', 'PR · 10Y'], { w: 160, h: 220 }), roughness: 0.8 }), -0.06, 0.82, 0.31);
-      badge.rotation.x = -0.2;
-      g.add(badge);
+      const easel = new THREE.Group();
+      easel.add(box(0.66, 0.86, 0.03, M.prop, 0, 1.06, -0.02));
+      easel.add(mesh(new THREE.PlaneGeometry(0.6, 0.8), new THREE.MeshStandardMaterial({ map: shrimpPaper(), roughness: 0.95 }), 0, 1.06, 0.002));
+      for (const s of [-1, 1]) { const leg = cyl(0.016, 0.016, 0.72, M.prop, s * 0.24, 0.33, 0, 8); leg.rotation.z = s * 0.12; easel.add(leg); }
+      easel.position.set(-0.74, 0, -0.12);
+      easel.rotation.y = 0.28;
+      g.add(easel);
+      const brush = new THREE.Group();
+      brush.add(cyl(0.013, 0.013, 0.36, M.prop, 0, 0.02, 0, 10));
+      const tip = mesh(new THREE.ConeGeometry(0.026, 0.1, 14), M.dark, 0, 0.24, 0); brush.add(tip);
+      brush.rotation.set(1.5, 0, 0.4);
+      arms.l.hand.add(brush);
+      const bib = mesh(new THREE.PlaneGeometry(0.28, 0.18), new THREE.MeshStandardMaterial({ map: signTexture(['2036', '跑完有橘子'], { w: 420, h: 270, size: 0.42, bg: '#ffffff' }), roughness: 0.8 }), -0.04, 0.68, 0.3);
+      bib.rotation.x = -0.17;
+      g.add(bib);
       break;
     }
     case 'y2036-ssr': {
-      // 怀里一只猫 + 脚边猫群 + 猫屋门牌
-      const held = clayCat(M, 0xe8a25e, 0.85);
-      held.position.set(0, 0.78, 0.34);
-      held.rotation.y = 0.2;
-      g.add(held);
-      const cats = [[0xf2efe8, -0.72, 0.35, 0.8], [0x3a3330, 0.74, 0.2, -0.6], [0x9c958c, -0.45, -0.55, 0.3], [0xe8a25e, 0.55, 0.65, -0.9]];
-      for (const [c, x, z, ry] of cats) {
-        const k = clayCat(M, c, 0.75);
-        k.position.set(x, 0, z);
-        k.rotation.y = ry;
-        g.add(k);
-      }
-      const house = new THREE.Group();
-      house.add(box(0.5, 0.38, 0.42, M.white, 0, 0.19, 0));
-      const roof = mesh(new THREE.CylinderGeometry(0.0, 0.42, 0.24, 4), M.glow, 0, 0.5, 0);
-      roof.rotation.y = Math.PI / 4;
-      house.add(roof);
-      house.add(box(0.16, 0.2, 0.01, M.dark, 0, 0.1, 0.211));
-      house.position.set(-0.55, 0, -0.55);
-      house.rotation.y = 0.5;
-      g.add(house);
-      const sign = mesh(new THREE.PlaneGeometry(0.78, 0.22), new THREE.MeshStandardMaterial({ map: signTexture(['明珠猫猫之家', 'CAT SHELTER · EST. 2036']), roughness: 0.9 }), 0.15, 2.08, -0.6);
+      // 相机 + 立在脚边的旅行包 + 行李箱 + 身后的维港楼群
+      const cam = new THREE.Group();
+      cam.add(box(0.26, 0.17, 0.1, M.dark, 0, 0, 0));
+      cam.add(box(0.09, 0.04, 0.08, M.dark, 0, 0.1, 0));
+      const lens = cyl(0.06, 0.06, 0.08, M.metal, 0, 0, 0.08, 24); lens.rotation.x = Math.PI / 2; cam.add(lens);
+      cam.position.set(0, 0.8, 0.46);
+      g.add(cam);
+      const bag = new THREE.Group();
+      const bagMat = new THREE.MeshStandardMaterial({ color: 0xe2703f, roughness: 0.85 }), pocket = new THREE.MeshStandardMaterial({ color: 0xf2a35e, roughness: 0.85 });
+      const main = mesh(new THREE.CapsuleGeometry(0.2, 0.24, 8, 24), bagMat, 0, 0.32, 0); main.scale.set(1, 1, 0.72); bag.add(main);
+      const front = mesh(new THREE.CapsuleGeometry(0.12, 0.08, 8, 20), pocket, 0, 0.2, 0.1); front.rotation.z = Math.PI / 2; front.scale.set(1, 1, 0.6); bag.add(front);
+      bag.add(mesh(new THREE.TorusGeometry(0.06, 0.014, 8, 20, Math.PI), M.dark, 0, 0.63, 0));
+      [[-0.07, 0.43, 0x2fa36b], [0.07, 0.47, 0xffd23f], [0.03, 0.36, 0x3b6fd4]].forEach(([x, y, c]) => { const b = cyl(0.036, 0.036, 0.014, new THREE.MeshStandardMaterial({ color: c, roughness: 0.4 }), x, y, 0.145, 24); b.rotation.x = Math.PI / 2; bag.add(b); });
+      bag.position.set(0.66, 0, 0.36); bag.rotation.y = -0.2;
+      g.add(bag);
+      const trunk = new THREE.Group();
+      trunk.add(box(0.36, 0.5, 0.2, new THREE.MeshStandardMaterial({ color: 0x5b8f86, roughness: 0.8 }), 0, 0.3, 0));
+      for (const x of [-0.1, 0, 0.1]) trunk.add(box(0.014, 0.46, 0.21, M.white, x, 0.3, 0));
+      for (const x of [-0.11, 0.11]) { trunk.add(cyl(0.01, 0.01, 0.24, M.metal, x * 0.8, 0.66, -0.04, 8)); trunk.add(sph(0.035, M.dark, x, 0.035, 0, 12)); }
+      trunk.add(box(0.2, 0.03, 0.03, M.dark, 0, 0.79, -0.04));
+      trunk.position.set(-0.66, 0, 0.22); trunk.rotation.y = 0.3;
+      g.add(trunk);
+      const night = new THREE.MeshStandardMaterial({ color: 0xc9b59a, roughness: 0.95 });
+      [[-0.72, 1.0, 0.2], [-0.48, 1.5, 0.2], [-0.24, 1.15, 0.18], [0.24, 1.3, 0.2], [0.48, 1.75, 0.18], [0.7, 1.1, 0.2]].forEach(([x, hh, ww], i) => {
+        g.add(box(ww, hh, 0.16, night, x, hh / 2, -0.62));
+        for (let y = 0.25; y < hh - 0.1; y += 0.17) for (const k of [-1, 1]) if ((i * 7 + Math.round(y * 10) + k) % 3) g.add(box(0.045, 0.06, 0.01, M.glowWin ??= new THREE.MeshBasicMaterial({ color: 0xfff0b8 }), x + k * ww * 0.22, y, -0.535));
+      });
+      const sign = mesh(new THREE.PlaneGeometry(0.78, 0.22), new THREE.MeshStandardMaterial({ map: signTexture(['明珠到此一游', 'VICTORIA HARBOUR']), roughness: 0.9 }), 0, 2.08, -0.6);
       g.add(sign);
-      ticks.push((t) => { held.rotation.z = Math.sin(t * 1.6) * 0.05; });
+      ticks.push((t) => { cam.position.y = 0.8 + Math.sin(t * 1.6) * 0.012; });
       break;
     }
   }

@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { buildFigure, canvasTexture } from './figure.js';
+import { makeEgg } from './eggs.js';
 import { Tweens, Spring, ease, damp, clamp, lerp, isPortrait, isTouch } from './util.js';
 
 const BOX = { w: 1.6, h: 2.45, d: 1.55, t: 0.035 };
@@ -480,6 +481,7 @@ export class Stage {
     }
     this.board.visible = portrait && (this.mode === 'shelf' || this.mode === 'idle' || instant);
     this.shelfCam = portrait ? this._shot(spanH + 0.1, spanW + 0.3, 184, 150) : this._shot(spanH + 0.2, spanW + 1.2, innerHeight * 0.26, innerHeight * 0.17);
+    if (portrait && innerWidth <= 760) this.shelfCam = this._shot(spanH + 0.1, spanW + 0.1, 150, 158);
     list.forEach((b) => {
       if (instant || this.mode === 'shelf' || this.mode === 'idle') b.group.position.copy(b.home);
     });
@@ -565,11 +567,36 @@ export class Stage {
     const v = 2 * Math.tan(THREE.MathUtils.degToRad(this.camera.fov) / 2);
     const d = Math.max((h * H) / (H - T - B) / v, w / (v * this.camera.aspect));
     const y = h / 2 - ((B - T) / 2) * ((v * d) / H);
-    return { pos: new THREE.Vector3(0, y + d * 0.11, d + BOX.d / 2), target: new THREE.Vector3(0, y, 0) };
+    return { pos: new THREE.Vector3(0, y + d * 0.11, d + BOX.d / 2), target: new THREE.Vector3(0, y, 0), lift: ((B - T) / 2) * ((v * d) / H) };
   }
   _focusCam() { const H = innerHeight; return this._shot(BOX.h + 0.2, 2.6, H * 0.27, H * 0.25); }
   _chargeCam() { const H = innerHeight; return this._shot(BOX.h, 2.2, H * 0.2, H * 0.16); }
+  /* 手机：T / B 是顶栏和底部抽屉占掉的像素，open 是抽屉拉开时只取上半身 */
+  setInset(inset) {
+    this.inset = inset;
+    if (this.mode === 'inspect') this._aim(this._inspectCam());
+  }
+  /* 戳道具时镜头推近，i 传 -1 退回全身 */
+  lookAtSpot(i) {
+    if (i === this.spot) return;
+    this.spot = i;
+    if (this.mode === 'inspect') this._aim(this._inspectCam());
+  }
   _inspectCam() {
+    const base = this._bodyCam(), p = this.exhibit?.hotspots[this.spot];
+    if (!p || this.inset?.open) return base;
+    const k = this.inset ? 0.76 : 0.68, lift = base.lift || 0, cy = base.target.y + lift;
+    const target = new THREE.Vector3(p.x * 0.6, lerp(cy, p.y + this.exhibit.holder.position.y, 0.6) - lift * k, 0);
+    return { pos: base.pos.clone().sub(base.target).multiplyScalar(k).add(target), target };
+  }
+  _bodyCam() {
+    if (this.inset) {
+      const { T, B, open } = this.inset;
+      if (!open) return this._shot(2.6, 2.06, T, B);
+      const c = this._shot(1.16, 1.4, T, B);           // 只看头和肩
+      c.pos.y += 0.95; c.target.y += 0.95;
+      return c;
+    }
     const portrait = isPortrait();
     const d = this._fit(2.5, portrait ? 0.36 : 0.66);
     return { pos: new THREE.Vector3(0, 1.75, d), target: new THREE.Vector3(0, 1.12, 0) };
@@ -586,6 +613,8 @@ export class Stage {
     group.add(holder);
     const figure = await this._loadFigure(def);
     holder.add(figure.root);
+    const eggs = def.hotspots.map((h) => (h.prop ? makeEgg(h.prop) : null));
+    eggs.forEach((e) => { if (e) figure.root.add(e.root); });
     figure.root.visible = false;
     this.scene.add(group);
 
@@ -603,8 +632,8 @@ export class Stage {
     const aurora = def.rarity === 'SSR' ? buildAurora(this.world) : null;
     if (aurora) group.add(aurora);
 
-    this.exhibit = { group, base, holder, figure, clip, scan, aurora, def, hotspots: def.hotspots.map((h) => new THREE.Vector3(...h.pos)) };
-    this.yaw.value = 0; this.yawVel = 0;
+    this.exhibit = { eggs, group, base, holder, figure, clip, scan, aurora, def, hotspots: def.hotspots.map((h) => new THREE.Vector3(...h.pos)) };
+    this.yaw.value = 0; this.yawVel = 0; this.spot = -1;
   }
 
   async _loadFigure(def) {
@@ -652,7 +681,7 @@ export class Stage {
     // 1. 蓄力：盒子越抖越厉害，镜头推近，光线收紧
     this._aim(this._chargeCam());
     hooks.charge?.();
-    await this.tw.run(isSSR ? 2.6 : 0.95, (e) => {   // 隐藏款要等警报念完
+    await this.tw.run(isSSR ? 1.5 : 0.95, (e) => {
       b.shake.value = Math.sin(this.time * (40 + e * 30)) * e * (cyber ? 0.9 : 0.6);
       b.inner.position.y = cyber ? e * 0.08 : Math.abs(Math.sin(this.time * 18)) * e * 0.12;
       lights.key.intensity = keyI * (1 - e * (isSSR ? 0.85 : 0.45));
@@ -780,7 +809,6 @@ export class Stage {
   poke() {
     this.squash.value = 0.86;
     this.squash.vel = 0;
-    this.yawVel += (Math.random() > 0.5 ? 1 : -1) * 2.2;
   }
 
   /* 现场暗门 / 外部调用 */
@@ -908,13 +936,18 @@ export class Stage {
     const ex = this.exhibit;
     if (ex) {
       ex.figure.tick?.(t, dt);
+      ex.eggs.forEach((e) => e?.tick(t));
       if (ex.base.userData.spin) ex.base.userData.spin.rotation.z = t * 0.12;
       if (this.mode === 'inspect') {
         this.idleTime += dt;
         if (!this.pointer.down) {
           this.yawVel *= Math.exp(-2.4 * dt);
           this.yaw.value += this.yawVel * dt;
-          if (this.idleTime > 2.5) this.yaw.value += dt * 0.25;
+          // 松手后慢慢转回正面，再左右轻轻晃，道具上的字始终看得清
+          if (this.spot >= 0 || this.idleTime > 2.5) {
+            const front = Math.round(this.yaw.value / (Math.PI * 2)) * Math.PI * 2;
+            this.yaw.value = damp(this.yaw.value, front + (this.spot >= 0 ? 0 : Math.sin(t * 0.6) * 0.32), this.spot >= 0 ? 4 : 1.4, dt);
+          }
         }
       }
       this.squash.target = 1;
@@ -949,6 +982,9 @@ export class Stage {
 
     this.renderer.render(this.scene, this.camera);
   }
+
+  /* 戳彩蛋道具 */
+  playEgg(i) { this.exhibit?.eggs[i]?.play(); }
 
   _projectHotspots() {
     const ex = this.exhibit;

@@ -7,6 +7,7 @@ import { wait } from './util.js';
 import { setFigureAccent } from './figure.js';
 import { shootPortraits } from './portraits.js';
 import { fontsReady } from './fonts.js';
+import { EGG_TEXT } from './eggs.js';
 
 const $ = (s) => document.querySelector(s);
 const body = document.body;
@@ -17,7 +18,7 @@ const HUE = { listen: '#4fc9f7', eat: '#ffbf4d', speak: '#ff7f86', ssr: '#49d7ab
 
 /* 开场珍珠跳着的时候，把字体和立绘备好，再搭 3D 舞台 */
 setFigureAccent(0xffb52e);
-await fontsReady();
+await fontsReady(EGG_TEXT);
 const art = await shootPortraits().catch((err) => { console.error('立绘渲染失败', err); return null; });
 const pic = (kind, id) => (art ? art[kind][id].toDataURL() : '');
 const FACE = Object.fromEntries(BOXES.map((b) => [b.id, pic('bust', b.id)]));
@@ -65,7 +66,8 @@ const stage = new Stage($('#gl'), {
     if (!def) return;
     sound.tick();
     const idx = state.pokeN++ % def.hotspots.length;
-    say(idx);
+    setDrawer(false);
+    say(idx, true);
   },
   onHotspots: (list) => {
     if (!list) { hsEls.forEach((el) => el.classList.add('off')); return; }
@@ -74,6 +76,7 @@ const stage = new Stage($('#gl'), {
       if (!el) return;
       el.style.transform = `translate3d(${p.x}px, ${p.y}px, 0)`;
       el.classList.toggle('off', !p.visible);
+      el.classList.toggle('r', p.x > innerWidth * 0.58);
     });
     if (state.bubbleIdx >= 0 && list[state.bubbleIdx]) placeBubble(list[state.bubbleIdx]);
   },
@@ -123,7 +126,7 @@ function applyWorld(world) {
 function renderShelfCopy() {
   const w = WORLDS[state.world];
   $('#scTitle').textContent = w.headline;
-  $('#scTag').textContent = '挑一盒，拆开才知道是哪个她';
+  $('#scTag').textContent = '摇一摇，看看掉出哪个明珠';
 }
 
 async function changeWorld(world) {
@@ -261,7 +264,7 @@ async function openBox() {
   setMode('opening');
   hideBubble();
   await stage.open(ssr, {
-    charge: () => sound.charge(ssr ? 2.6 : 0.95, ssr),
+    charge: () => sound.charge(ssr ? 1.5 : 0.95, ssr),
     ssrPause: () => { sound.ssrPause(); ssrEl.className = 'on'; },
     burst: () => {
       sound.burst(ssr);
@@ -279,9 +282,10 @@ async function openBox() {
   fillPanel(def);
   buildHotspots(def);
   setMode('inspect');
+  setDrawer(false);
   framePanel();
   collect(def);
-  setTimeout(() => { if (state.current === def && state.mode === 'inspect') say(0); }, ssr ? 2600 : 900);
+  setTimeout(() => { if (state.current === def && state.mode === 'inspect' && state.bubbleIdx < 0) say(0); }, ssr ? 2600 : 900);
   state.busy = false;
 }
 
@@ -312,53 +316,86 @@ function buildHotspots(def) {
   clearHotspots();
   hsEls = def.hotspots.map((h, i) => {
     const b = document.createElement('button');
-    b.className = 'hs off';
+    b.className = `hs off${h.voice ? ' vo' : ''}`;
+    if (h.voice) sound.loadVoice(h.voice);
     b.setAttribute('aria-label', h.label);
     b.innerHTML = `<span>${h.label}</span>`;
-    b.addEventListener('click', () => { sound.tick(); stage.poke(); say(i); });
+    b.addEventListener('click', () => { sound.tick(); stage.poke(); setDrawer(false); say(i, true); });
     hsLayer.appendChild(b);
     return b;
   });
+  // 手机没有悬停：刚拆开的几秒把每个点的名字亮出来
+  hsLayer.classList.add('hint');
+  clearTimeout(hintTimer);
+  hintTimer = setTimeout(() => hsLayer.classList.remove('hint'), 7000);
 }
+let hintTimer = 0;
 function clearHotspots() { hsLayer.innerHTML = ''; hsEls = []; }
 
-function say(idx) {
+/* 说一句话。有配音时：气泡晚 0.3 秒出来，逐字跟着人声走，说完闪一下再收 */
+function say(idx, zoom = false) {
   const def = state.current;
   if (!def) return;
   const h = def.hotspots[idx];
+  const job = state.sayJob = {};
   state.bubbleIdx = idx;
-  const txt = $('#bTxt');
-  bubble.classList.add('on');
   clearInterval(typeTimer);
   clearTimeout(state.bubbleTimer);
-  const chars = [...h.line];
-  let i = 0;
-  const step = 58;
-  txt.textContent = '';
-  sound.speak(h.line, h.voice);
-  typeTimer = setInterval(() => {
-    i++;
-    txt.textContent = chars.slice(0, i).join('');
-    if (i >= chars.length) clearInterval(typeTimer);
-  }, step);
-  state.bubbleTimer = setTimeout(hideBubble, chars.length * step + 3200);
+  bubble.classList.remove('done');
+  $('#bTxt').textContent = '';
+  stage.playEgg(idx);
+  stage.lookAtSpot(zoom ? idx : -1);
+  const alive = () => state.sayJob === job && state.current === def;
+  const type = (ms) => {
+    const chars = [...h.line];
+    let i = 0;
+    bubble.classList.add('on');
+    typeTimer = setInterval(() => {
+      $('#bTxt').textContent = chars.slice(0, ++i).join('');
+      if (i >= chars.length) clearInterval(typeTimer);
+    }, ms / chars.length);
+  };
+  const spoken = sound.speak(h.line, h.voice, h.pre);
+  if (!h.voice) {
+    const ms = h.line.length * 58;
+    type(ms);
+    state.bubbleTimer = setTimeout(hideBubble, ms + 3200);
+    return;
+  }
+  spoken.then((ms) => {
+    if (!alive()) return;
+    const total = ms || h.line.length * 58 + 600;
+    state.bubbleTimer = setTimeout(() => {
+      if (!alive()) return;
+      type(Math.min(total - 700, h.line.length * 170));
+      state.bubbleTimer = setTimeout(() => {
+        bubble.classList.add('done');
+        state.bubbleTimer = setTimeout(hideBubble, 1500);
+      }, total - 350);
+    }, 300);
+  });
 }
 function hideBubble() {
-  bubble.classList.remove('on');
+  bubble.classList.remove('on', 'done');
   state.bubbleIdx = -1;
+  state.sayJob = null;
+  clearInterval(typeTimer);
+  clearTimeout(state.bubbleTimer);
+  stage.lookAtSpot(-1);
   sound.stopVoice();
 }
 function placeBubble(p) {
   // 手机：贴在资料卡上沿，只盖住底座，不挡脸
   if (!isWide()) {
     const top = $('#panel').getBoundingClientRect().top - bubble.offsetHeight - 10;
-    bubble.style.left = '10px'; bubble.style.top = `${Math.max(72, top)}px`;
+    bubble.style.left = '12px'; bubble.style.top = `${Math.max(72, top)}px`;
     return;
   }
   const bw = bubble.offsetWidth, bh = bubble.offsetHeight;
   let x = p.x + 26, y = p.y - bh - 18;
   const maxX = isWide() ? innerWidth - Math.min(400, innerWidth * 0.34) - 60 - bw : innerWidth - bw - 10;
-  if (x > maxX) x = p.x - bw - 26;
+  const mid = (innerWidth - Math.min(400, innerWidth * 0.34) - 60) / 2;
+  if (x > maxX || (p.x < mid - 60 && p.x - bw - 26 > 10)) x = p.x - bw - 26;   // 左边的道具往左弹，不挡脸
   x = Math.max(10, Math.min(x, innerWidth - bw - 10));
   y = Math.max(72, Math.min(y, innerHeight - bh - 90));
   bubble.style.left = `${x}px`;
@@ -382,16 +419,22 @@ function fillPanel(def) {
   renderReal(def);
 }
 
+/* 001 现实卡：包装背面的说明书 */
+const manual = ({ title, spec, use, warn }, no) => `<div class="man"><div class="man-h"><small>人类使用说明书 · 001-${no}</small><h3>${title}</h3></div>
+  <dl><dt>出厂规格</dt><dd>${spec}</dd><dt>最佳用法</dt><dd>${use}</dd><dt class="w">危险警告</dt><dd>${warn}</dd></dl>
+  <div class="man-f" aria-hidden="true"><i class="bar"></i><b>严禁点<br>折耳根</b></div></div>`;
+const MAN_NO = { eat: 'A', listen: 'B', speak: 'C', ssr: 'D' };
+
 function renderReal(def) {
   const core = CORES[def.core];
   const pane = $('#pReal');
   if (pairUnlocked(def.core)) {
-    pane.innerHTML = `<div class="real"><h3>${core.reality.title}</h3><p>${core.reality.text}</p><button class="btn" id="playReal">听她自己说</button></div>`;
-    pane.querySelector('#playReal').addEventListener('click', () => sound.speak(core.reality.text, core.reality.voice));
+    pane.innerHTML = `<div class="real">${manual(core.reality, MAN_NO[def.core])}${core.reality.voice ? '<button class="btn" id="playReal">听她自己说</button>' : ''}</div>`;
+    pane.querySelector('#playReal')?.addEventListener('click', () => sound.speak('', core.reality.voice));
   } else {
     const other = BOXES.find((b) => b.core === def.core && b.world !== def.world);
     const ow = WORLDS[other.world].name.split(' ')[0];
-    pane.innerHTML = `<div class="real"><h3>还差另一个她</h3><p>「${core.name}」的她，在${ow}宇宙还有一款。拆到那一款，就能看到现实里的她是什么样。</p><button class="btn" id="goPair">去${ow}找她</button></div>`;
+    pane.innerHTML = `<div class="real"><h3>还差另一个她</h3><p>「${core.name}」的她，在${ow}宇宙还有一款。拆到那一款，就能解锁她的人类使用说明书。</p><button class="btn" id="goPair">去${ow}找她</button></div>`;
     pane.querySelector('#goPair').addEventListener('click', () => changeWorld(other.world));
   }
 }
@@ -415,7 +458,7 @@ function collect(def) {
   if (!had && pairUnlocked(def.core)) {
     renderReal(def);
     setTimeout(() => {
-      toast(`集齐一对「${CORES[def.core].name}」，可以看现实里的她了`);
+      toast(`集齐一对「${CORES[def.core].name}」，解锁人类使用说明书`);
       sound.unlock001();
     }, def.rarity === 'SSR' ? 3000 : 1500);
   }
@@ -454,8 +497,13 @@ function openFinale() {
   photo.appendChild(im);
   $('#fnName').textContent = PERSON.name;
   $('#fnIntro').innerHTML = PERSON.intro.map((l) => `<li>${l}</li>`).join('');
-  $('#fnCards').innerHTML = Object.values(CORES).map((c) =>
-    `<div class="real"><small>${c.name}</small><h3>${c.reality.title}</h3><p>${c.reality.text}</p></div>`).join('');
+  // 双子卡槽：正面是同一颗核心的两款，翻过来是说明书
+  $('#fnCards').innerHTML = ['eat', 'listen', 'speak', 'ssr'].map((k) => {
+    const two = BOXES.filter((x) => x.core === k);
+    return `<div class="mc" role="button" tabindex="0" aria-label="翻开${CORES[k].name}的说明书" style="--c:${HUE[k]}"><div class="mc-in">
+      <div class="mc-a"><div class="twin">${two.map((x) => `<span><img src="${FACE[x.id]}" alt="${x.name}"></span>`).join('<i></i>')}</div><b>${CORES[k].name}</b><p>${two.map((x) => x.name).join('<br>')}</p><em>点一下，看说明书</em></div>
+      <div class="mc-b">${manual(CORES[k].reality, MAN_NO[k])}</div></div></div>`;
+  }).join('');
   $('#fnClose').textContent = PERSON.closing;
   const qr = $('#fnQr');
   qr.innerHTML = '';
@@ -465,8 +513,18 @@ function openFinale() {
   $('#finale').classList.add('on');
   syncMusic();
   $('#finale').scrollTop = 0;
+  if (PERSON.voice) {
+    photo.onclick = () => sound.speak('', PERSON.voice);
+    sound.loadVoice(PERSON.voice);
+    clearTimeout(byeTimer);
+    byeTimer = setTimeout(() => { if ($('#finale').classList.contains('on')) photo.onclick(); }, 900);
+  }
 }
+let byeTimer = 0;
 
+const flipCard = (e) => { const c = e.target.closest('.mc'); if (c) { c.classList.toggle('on'); sound.toggle(); } };
+$('#fnCards').addEventListener('click', flipCard);
+$('#fnCards').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flipCard(e); } });
 $('#btnTake').addEventListener('click', () => { sound.tick(); openFinale(); });
 
 /* ======================================================================
@@ -489,7 +547,7 @@ $('#ugTags').addEventListener('click', (e) => {
   const t = UGC.tags[+b.dataset.i];
   const k = ugc.tags.indexOf(t);
   if (k >= 0) ugc.tags.splice(k, 1);
-  else { if (ugc.tags.length >= 3) { toast('最多选 3 个内核'); return; } ugc.tags.push(t); }
+  else { if (ugc.tags.length >= 3) { toast('最多选 3 个标签'); return; } ugc.tags.push(t); }
   sound.tick();
   [...$('#ugTags').children].forEach((el) => el.classList.toggle('on', ugc.tags.includes(UGC.tags[+el.dataset.i])));
   previewSoon();
@@ -511,22 +569,26 @@ $('#ugForm').addEventListener('submit', async (e) => {
   e.preventDefault();
   const go = $('#ugGo');
   go.disabled = true;
-  go.textContent = '正在生成…';
+  go.textContent = '正在打印…';
   try {
     clearTimeout(posterTimer);
     await drawPoster();
-    $('#ugSave').textContent = '长按或右键保存图片，发给朋友';
+    $('#ugSave').textContent = isWide() ? '右键保存图片，发给朋友' : '长按图片保存，发到朋友圈';
+    $('#ugc').classList.add('done');
     sound.shutter();
-    if (!isWide()) $('#ugImg').scrollIntoView({ behavior: 'smooth', block: 'center' });
   } catch (err) {
     console.error(err);
-    toast('生成失败，换一张照片试试');
+    toast('打印机卡纸了，换一张照片试试');
   } finally {
     go.disabled = false;
-    go.textContent = '生成海报';
+    go.textContent = '打印我的平行宇宙通行证';
   }
 });
+$('#ugEdit').addEventListener('click', () => { sound.tick(); $('#ugc').classList.remove('done'); });
+$('#btnUgc2').addEventListener('click', () => $('#btnUgc').click());
 $('#btnUgc').addEventListener('click', () => {
+  $('#ugc').classList.remove('done');
+  sound.stopVoice();
   $('#finale').classList.remove('on');
   $('#ugc').classList.add('on');
   syncMusic();
@@ -534,14 +596,14 @@ $('#btnUgc').addEventListener('click', () => {
   previewSoon();
 });
 
-function closeSheets() { document.querySelectorAll('.sheet.on').forEach((s) => s.classList.remove('on')); syncMusic(); }
+function closeSheets() { if (document.querySelector('.sheet.on')) sound.stopVoice(); document.querySelectorAll('.sheet.on').forEach((s) => s.classList.remove('on')); syncMusic(); }
 document.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => { sound.tick(); closeSheets(); }));
 
 /* ======================================================================
    声音、键盘暗门、尺寸
    ====================================================================== */
 /* 浏览器要求先有一次点击才能出声 */
-addEventListener('pointerdown', () => sound.unlock(), { capture: true });
+['pointerdown', 'touchend', 'click'].forEach((ev) => addEventListener(ev, () => sound.unlock(), { capture: true }));   // 微信和旧版 iOS 只认抬手
 document.addEventListener('pointerover', (e) => {
   const b = e.target.closest?.('button, a, label');
   if (e.pointerType === 'mouse' && b && !b.contains(e.relatedTarget)) sound.hover();
@@ -568,10 +630,49 @@ addEventListener('keydown', (e) => {
 
 /* 信息面板占掉的那块屏幕，让镜头把人物让到剩下的空间正中 */
 function framePanel() {
-  if (isWide()) return stage.setPanelOffset(Math.min(400, innerWidth * 0.34) / 2 + 20, 0);
-  const ph = document.querySelector('#panel').getBoundingClientRect().height;
-  stage.setPanelOffset(0, Math.max(0, ph - 56) / 2);
+  if (isWide()) { stage.setInset(null); return stage.setPanelOffset(Math.min(400, innerWidth * 0.34) / 2 + 20, 0); }
+  const open = panel.classList.contains('open');
+  const peek = $('.p-tabs').offsetTop - 2;
+  panel.style.setProperty('--peek', `${peek}px`);
+  stage.setPanelOffset(0, 0);
+  stage.setInset({ T: 72, B: open ? panel.offsetHeight + 8 : peek + 34, open });
 }
+
+/* 手机的底部抽屉：平时只露名字和按钮，上滑或点一下拉开档案 */
+const panel = $('#panel');
+function setDrawer(open) {
+  if (isWide()) return;
+  if (open) hideBubble();
+  panel.classList.toggle('open', open);
+  $('#pGrip').setAttribute('aria-expanded', String(open));
+  $('#pGrip span').textContent = open ? '收起' : '上滑看档案';
+  if (!open) $('.p-body').scrollTop = 0;
+  if (state.mode === 'inspect') framePanel();
+}
+let drag = null;
+panel.addEventListener('pointerdown', (e) => {
+  if (isWide() || e.target.closest('.p-actions, .p-tabs, .p-body')) return;
+  drag = { y: e.clientY, dy: 0, open: panel.classList.contains('open') };
+  panel.setPointerCapture(e.pointerId);
+});
+panel.addEventListener('pointermove', (e) => {
+  if (!drag) return;
+  drag.dy = e.clientY - drag.y;
+  const range = panel.offsetHeight - $('.p-tabs').offsetTop;
+  const y = Math.max(0, Math.min(range, (drag.open ? 0 : range) + drag.dy));
+  panel.style.transition = 'none';
+  panel.style.transform = `translateY(${y}px)`;
+});
+const dropDrawer = () => {
+  if (!drag) return;
+  const { dy, open } = drag;
+  drag = null;
+  panel.style.transition = panel.style.transform = '';
+  setDrawer(Math.abs(dy) < 8 ? !open : dy < 0);      // 没怎么动就当点了一下
+};
+panel.addEventListener('pointerup', dropDrawer);
+panel.addEventListener('pointercancel', dropDrawer);
+$('#pGrip').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setDrawer(!panel.classList.contains('open')); } });
 
 addEventListener('resize', () => {
   if (state.mode === 'inspect') framePanel();

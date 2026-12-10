@@ -217,7 +217,7 @@ function initViewer() {
 }
 
 /* ---------- 立绘：离屏渲染一次，全站复用 ---------- */
-const ANCHORS = { ssr: [0, 1.72, 0], listen: [0.43, 1.28, 0.05], speak: [0, 1.15, 0.41], eat: [0, 0.62, 0.3] };
+const ANCHORS = { ssr: [0, 1.72, 0], listen: [0, 1.15, 0.41], speak: [-0.11, 0.24, 0.1], eat: [0, 0.62, 0.3] };
 async function shoot() {
   const c = document.createElement('canvas');
   const r = makeRenderer(c, { preserveDrawingBuffer: true });
@@ -267,7 +267,7 @@ function initTiles(viewer) {
     b.innerHTML = `<span class="im"></span><span class="no">${isSSR(def) ? '隐藏' : '#' + no(def)}</span><span class="nm">${isSSR(def) ? '？？？' : def.name}</span>`;
     b.addEventListener('click', () => {
       viewer.select(def);
-      if (innerWidth <= 820) $('.pk-view').scrollIntoView({ behavior: REDUCE ? 'auto' : 'smooth' });
+      if (innerWidth <= 820) $('#tiles').scrollIntoView({ behavior: REDUCE ? 'auto' : 'smooth' });
     });
     box.append(b);
   });
@@ -286,7 +286,7 @@ function initTiles(viewer) {
 }
 
 /* ---------- 02 核心标注 ---------- */
-const CORE_TXT = { listen: '你说的每一句，她都记得。', eat: '0.1 秒入睡，从不挑食。约饭不用纠结吃什么。', speak: '升级中。多和她聊两句，可以加速。', ssr: '拆到隐藏款才解锁。' };
+const CORE_TXT = { listen: '前 3 分钟高冷，预热完就停不下来。', eat: '23:00 准时断电。万事好商量，除了折耳根。', speak: '跳远 1.2 米，体育满分。全靠橘子撑着。', ssr: '拆到隐藏款才解锁。' };
 const CO_POS = { ssr: ['l', 0.07], speak: ['l', 0.56], listen: ['r', 0.16], eat: ['r', 0.62] };
 function initCores(pts) {
   const box = $('#callouts'), svg = $('#lead'), scr = $('#scr'), fig = $('#scrFig');
@@ -436,3 +436,6 @@ async function boot() {
   initBook(out);
 }
 fontsReady().then(boot);
+
+/* 手机：首屏按钮划走以后，拆盒按钮固定在底部 */
+new IntersectionObserver(([e]) => document.body.classList.toggle('cta', !e.isIntersecting && e.boundingClientRect.top < 0)).observe($('.hero-btns'));

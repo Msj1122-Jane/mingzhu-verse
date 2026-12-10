@@ -24,7 +24,7 @@
 | 角色台词配音 | `assets/voice/xxx.mp3` | `BOXES[].hotspots[].voice` |
 | 001 现实卡配音 | `assets/voice/` | `CORES.xxx.reality.voice` |
 | 音效、配乐 | `assets/audio/` | `AUDIO`：文件名、音量、从第几秒开始、循环到哪 |
-| UGC 海报边框 | `assets/img/frame-cyber.png` 等 | `UGC.frame.cyber / y2036`（1080×1440 透明 PNG） |
+| UGC 海报边框 | `assets/img/frame-cyber.png` 等 | `UGC.frame.cyber / y2036`（1080×1920 透明 PNG） |
 | 文案、属性值、SSR 概率 | — | `BOXES`、`CORES`、`SITE.ssrRate` |
 
 - `.glb` 会自动缩放到统一高度并放在底座中心，自带动画会自动播放。没填就用程序生成的手办。
@@ -68,9 +68,29 @@
 - 盒子颜色在 `js/stage.js` 的 `PACK` 里改。
 - 声音：`js/audio.js`。选盒、拆盒放主舞台配乐；现实卡、结尾页、海报页放电台配乐。进入宇宙后自动播放，右上角按钮静音。音频文件缺了也不报错，会退回合成音。
 
+### 配音彩蛋（拆开后戳带声波的黄点）
+
+| 盒子 | 道具 | 配音文件（`assets/voice/`） |
+|---|---|---|
+| 星舰节能续航官 | 折耳根牌 | 先响警报 `alert-voice.mp3`，再接 `zheergen_cyber.mp3` |
+| 早八晚十养生探店王 | 折耳根牌 | `zheergen_2036.mp3` |
+| 星际喜剧外交官、爆满脱口秀主理人 | 折扇 | `deyun_cyber.mp3`、`deyun_2036.mp3` |
+| 极限面板改造战士、马拉松视觉艺术家 | 橘子 | `orange_cyber.mp3`、`orange_2036.mp3` |
+| 极限面板改造战士 | 《水手》歌单 | `sailor.mp3` |
+| 未实施脑洞档案馆长（隐藏款） | 脑洞气泡 | `review.mp3` |
+| 未实施脑洞档案馆长（隐藏款） | 天气云，戳一下放晴 | 暂无配音，只有字幕 |
+| 结尾页 | 进页面自动播，点照片重听 | `ending.mp3` |
+
+换配音：用同名文件覆盖即可。换字幕：改 `js/config.js` 里对应热区的 `line`。道具造型在 `js/eggs.js`。
+
+### 手机版
+
+- 拆盒页（宽度 760 px 以下）：全屏舞台，资料卡是底部抽屉，上滑或点一下把手拉开。样式在 `css/play.css` 末尾“手机”一段，抽屉逻辑在 `js/app.js` 的 `setDrawer`。
+- 首页（宽度 820 px 以下）：阵容和共创改成横滑，拆盒按钮固定在底部。样式在 `css/site.css` 的“平板与手机”一段。
+
 ## 改完代码看不到变化？
 
-浏览器会缓存旧文件。把 `index.html` 和 `play.html` 里所有的 `v=11` 一起换成更大的数字（比如 `v=12`），再刷新。
+浏览器会缓存旧文件。把 `index.html` 和 `play.html` 里所有的 `v=21` 一起换成更大的数字（比如 `v=22`），再刷新。
 
 ## 素材来源
 

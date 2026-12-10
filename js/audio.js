@@ -35,7 +35,7 @@ export class Sound {
   }
 
   unlock() {
-    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
+    if (this.ctx) { if (this.ctx.state !== 'running') this.ctx.resume(); return; }
     const C = window.AudioContext || window.webkitAudioContext;
     if (!C) return;
     const ctx = this.ctx = new C();
@@ -113,8 +113,8 @@ export class Sound {
     if (!this.ctx) return;
     const g = this.duckBus.gain, t = this.ctx.currentTime;
     g.cancelScheduledValues(t);
-    g.setTargetAtTime(to, t, 0.12);
-    g.setTargetAtTime(1, t + sec, 0.6);
+    if (sec > 0) g.setTargetAtTime(to, t, 0.07);
+    g.setTargetAtTime(1, t + sec, 0.4);
   }
   /* 配乐低频的鼓点，0~1；首页标题和人物跟着它动 */
   beat() {
@@ -233,8 +233,7 @@ export class Sound {
   }
   charge(dur = 1, ssr = false) {
     if (!this.ok) return;
-    this.duck(ssr ? 7.2 : dur + 2, ssr ? 0.12 : 0.3);
-    if (ssr && this._play('alert')) return;
+    this.duck(ssr ? 6 : dur + 2, ssr ? 0.12 : 0.3);
     if (this.world === 'cyber') {
       this._tone({ type: 'sawtooth', f: 60, f2: ssr ? 900 : 600, a: dur * 0.9, d: 0.1, v: 0.09, filter: { type: 'lowpass', f: 1400, q: 6 } });
       this._noise({ type: 'highpass', f: 2000, f2: 9000, a: dur, d: 0.05, v: 0.1 });
@@ -278,15 +277,27 @@ export class Sound {
   }
 
   /* ---------- 语音：有 mp3 播放 mp3，没有就用“小人说话”的合成声 ---------- */
-  async speak(text, src) {
+  /* 返回整段要说多少毫秒。pre 是先放的音效名（比如警报），放完再接配音 */
+  async speak(text, src, pre) {
     this.stopVoice();
-    if (src) {
-      try {
-        const a = new Audio(src);
-        this.current = a;
-        await a.play();
-        return new Promise((res) => { a.onended = () => res(a.duration * 1000); });
-      } catch (e) { console.warn('[MINGZHU] 语音播放失败，改用合成声：', src); }
+    const id = this.voiceId = {};
+    if (src && this.ctx) {
+      const buf = await this.loadVoice(src);
+      if (this.voiceId !== id) return 0;           // 等文件的时候已经点了别的
+      if (buf) {
+        const ctx = this.ctx, g = ctx.createGain(), list = [];
+        const gap = pre ? AUDIO.sfx[pre].len : 0;
+        g.gain.value = 0.95;
+        g.connect(this.master);
+        if (pre) list.push(this._play(pre));
+        const s = ctx.createBufferSource();
+        s.buffer = buf; s.connect(g); s.start(ctx.currentTime + gap);
+        list.push(s);
+        this.current = list;
+        this.duck(gap + buf.duration, 0.45);       // 说话时配乐压到原来的 18% 左右，说完自动恢复
+        this.played?.(src.split('/').pop());
+        return (gap + buf.duration) * 1000;
+      }
     }
     if (!this.ok) return 0;
     const chars = [...text].filter((c) => !/[\s，。、！？：（）“”…,.!?]/.test(c));
@@ -300,5 +311,16 @@ export class Sound {
     });
     return Math.min(chars.length, 26) * step * 1000;
   }
-  stopVoice() { if (this.current) { this.current.pause(); this.current = null; } }
+  stopVoice() {
+    this.voiceId = null;
+    if (!this.current) return;
+    this.current.forEach((s) => { try { s?.stop(); } catch { /* 已经放完 */ } });
+    this.current = null;
+    this.duck(0);
+  }
+  /* 配音提前取回来，点的时候不用等 */
+  loadVoice(src) {
+    this.voices ??= {};
+    return this.voices[src] ??= this._fetch(src).then((d) => d && new OfflineAudioContext(1, 1, 44100).decodeAudioData(d)).catch(() => null);
+  }
 }

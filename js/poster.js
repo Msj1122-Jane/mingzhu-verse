@@ -1,9 +1,9 @@
 /* UGC 复刻生成器：纯前端 Canvas 合成，照片不上传。
-   若 config.UGC.frame 提供了 1080×1440 的包装框 PNG，会叠在最上层；否则由代码绘制。 */
+   若 config.UGC.frame 提供了 1080×1920 的包装框 PNG，会叠在最上层；否则由代码绘制。 */
 import { UGC, BOXES } from './config.js';
 import { fontsReady } from './fonts.js';
 
-const W = 1080, H = 1440;
+const W = 1080, H = 1920;
 const FONT = '"MZ Round", "PingFang SC", "Microsoft YaHei", sans-serif';
 const SKIN = {
   cyber: { bg: '#1b2fff', moon: '#5d78ff', fg: '#ffffff', dim: '#ced5ff', main: '#ffbf4d', mainInk: '#0d1233', chip: '#ffffff', chipInk: '#0d1233', label: '赛博纪元' },
@@ -43,15 +43,16 @@ export async function makePoster({ name, file, tags, skin, art }) {
   const cores = tags.map((t) => t.core);
   const lead = cores[0] || 'ssr';
   const job = UGC.jobs[lead][skin];
-  await fontsReady(nick + job + K.label + tags.map((t) => t.label).join(''));
+  await fontsReady(nick + job + K.label + tags.map((t) => t.label).join('') + '平行宇宙通行证建议立刻约饭别点折耳根可以一起给自己开复盘会还差一个食堂橘子的距离与韩明珠抽象脑电波契合度全宇宙只有这一张出品%，');
   const text = (str, x, y, size, color, weight = 500, align = 'left') => { g.font = `${weight} ${size}px ${FONT}`; g.fillStyle = color; g.textAlign = align; g.fillText(str, x, y); };
 
   g.fillStyle = K.bg; g.fillRect(0, 0, W, H);
   text('明珠宇宙', 80, 124, 44, K.fg, 700);
-  text(`第 ${no} 号宇宙`, W - 80, 122, 34, K.dim, 500, 'right');
+  text('平行宇宙通行证', W - 80, 100, 32, K.dim, 500, 'right');
+  text(`NO.2026-${no}`, W - 80, 144, 34, K.fg, 700, 'right');
 
   // 窗口：照片，或者和内核对应的那个她
-  const wx = 80, wy = 176, ww = W - 160, wh = 760;
+  const wx = 80, wy = 176, ww = W - 160, wh = 1010;
   g.save();
   g.beginPath(); g.roundRect(wx, wy, ww, wh, 72); g.clip();
   g.fillStyle = K.moon; g.fillRect(wx, wy, ww, wh);
@@ -70,8 +71,8 @@ export async function makePoster({ name, file, tags, skin, art }) {
   g.font = `700 ${size}px ${FONT}`;
   const nw = g.measureText(nick).width;
   if (nw > W - 160) size = Math.floor(size * (W - 160) / nw);
-  text(nick, 80, 1078, size, K.fg, 700);
-  text(`${K.label} · ${job}`, 80, 1150, 42, K.dim);
+  text(nick, 80, 1330, size, K.fg, 700);
+  text(`${K.label} · ${job}`, 80, 1404, 42, K.dim);
 
   // 内核标签
   let tx = 80;
@@ -79,12 +80,19 @@ export async function makePoster({ name, file, tags, skin, art }) {
   const widths = tags.map((t) => g.measureText(t.label).width + 56);
   tags.forEach((t, i) => {
     g.fillStyle = i ? K.chip : K.main;
-    g.beginPath(); g.roundRect(tx, 1196, widths[i], 72, 36); g.fill();
-    text(t.label, tx + 28, 1244, 34, i ? K.chipInk : K.mainInk, 700);
+    g.beginPath(); g.roundRect(tx, 1446, widths[i], 72, 36); g.fill();
+    text(t.label, tx + 28, 1494, 34, i ? K.chipInk : K.mainInk, 700);
     tx += widths[i] + 14;
   });
-  text('全宇宙只有这一盒', 80, 1368, 32, K.dim);
-  text('复刻自明珠宇宙', W - 80, 1368, 32, K.dim, 500, 'right');
+  // 玩笑匹配度：同一个名字和标签永远算出同一个数
+  const match = 61 + (Number(hashNo(nick + tags.map((t) => t.label).join(''))) * 7) % 39;
+  const word = match >= 90 ? '建议立刻约饭，别点折耳根' : match >= 76 ? '可以一起给自己开复盘会' : '还差一个食堂橘子的距离';
+  g.fillStyle = K.moon; g.beginPath(); g.roundRect(80, 1570, W - 160, 190, 56); g.fill();
+  text(`${match}%`, 124, 1700, 104, K.fg, 700);
+  text('与韩明珠抽象脑电波契合度', 400, 1652, 34, K.fg, 700);
+  text(word, 400, 1708, 32, K.fg);
+  text('全宇宙只有这一张', 80, 1838, 32, K.dim);
+  text('明珠宇宙出品', W - 80, 1838, 32, K.dim, 500, 'right');
 
   if (UGC.frame[skin]) {
     try { g.drawImage(await loadImg(UGC.frame[skin]), 0, 0, W, H); } catch { /* 无框图则保持代码绘制 */ }

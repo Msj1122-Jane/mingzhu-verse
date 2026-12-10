@@ -5,22 +5,23 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#1b2fff">
 <title>拆盒 · 明珠宇宙</title>
-<link rel="stylesheet" href="fonts/round.css?v=11">
-<link rel="stylesheet" href="css/play.css?v=11">
-<!-- 改了 js 或 css 之后，把 v=11 往上加，手机和电脑就不会用旧缓存 -->
+<link rel="stylesheet" href="fonts/round.css?v=21">
+<link rel="stylesheet" href="css/play.css?v=21">
+<!-- 改了 js 或 css 之后，把 v=21 往上加，手机和电脑就不会用旧缓存 -->
 <script type="importmap">
 {
  "imports": {
   "three": "./js/vendor/three.module.js",
   "three/addons/": "./js/vendor/addons/",
-  "./js/config.js": "./js/config.js?v=11",
-  "./js/figure.js": "./js/figure.js?v=11",
-  "./js/fonts.js": "./js/fonts.js?v=11",
-  "./js/portraits.js": "./js/portraits.js?v=11",
-  "./js/stage.js": "./js/stage.js?v=11",
-  "./js/audio.js": "./js/audio.js?v=11",
-  "./js/poster.js": "./js/poster.js?v=11",
-  "./js/util.js": "./js/util.js?v=11"
+  "./js/config.js": "./js/config.js?v=21",
+  "./js/figure.js": "./js/figure.js?v=21",
+  "./js/fonts.js": "./js/fonts.js?v=21",
+  "./js/portraits.js": "./js/portraits.js?v=21",
+  "./js/stage.js": "./js/stage.js?v=21",
+  "./js/audio.js": "./js/audio.js?v=21",
+  "./js/eggs.js": "./js/eggs.js?v=21",
+  "./js/poster.js": "./js/poster.js?v=21",
+  "./js/util.js": "./js/util.js?v=21"
  }
 }
 </script>
@@ -31,28 +32,29 @@
 
 <!-- ============ 开场：选宇宙 ============ -->
 <section id="intro" aria-label="选择宇宙">
-  <div class="boot" role="status"><i class="pearl"></i><p>正在把她装进盒子</p></div>
+  <div class="boot" role="status"><i class="pearl"></i><p id="bootTxt">正在校准银框方眼镜反光率……</p></div>
+  <script>{const L=['正在校准银框方眼镜反光率……','正在监听全宇宙八卦……','警告：已自动屏蔽所有含“折耳根”的信号源。'];let i=0;const t=setInterval(()=>{const n=document.getElementById('intro');if(!n||n.classList.contains('ready'))return clearInterval(t);document.getElementById('bootTxt').textContent=L[++i%3];},1500);}</script>
   <div class="in-main">
     <h1>先选一个宇宙</h1>
     <div class="in-cards">
       <button class="uni uni--cyber" data-enter="cyber">
         <span class="uni-im" data-cast="cyber"></span>
         <span class="uni-t">赛博纪元</span>
-        <span class="uni-s">满级之后的她</span>
+        <span class="uni-s">脑洞满级版</span>
       </button>
       <button class="uni uni--real" data-enter="y2036">
         <span class="uni-im" data-cast="y2036"></span>
-        <span class="uni-t">2036</span>
-        <span class="uni-s">十年后的她</span>
+        <span class="uni-t">2036 观测</span>
+        <span class="uni-s">十年后剧透版</span>
       </button>
     </div>
-    <a class="in-back" href="./index.html?v=11">回首页</a>
+    <a class="in-back" href="./index.html?v=21">回首页</a>
   </div>
 </section>
 
 <!-- ============ 顶栏 ============ -->
 <header id="bar">
-  <a class="brand" href="./index.html?v=11"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="#fff"/><path d="M27.6 13a12.4 12.4 0 0 1-17 14.2A15 15 0 0 0 27.6 13z" fill="#9fb0ff"/><circle cx="11" cy="10.5" r="3.2" fill="#35c4f5"/></svg><b>明珠宇宙</b></a>
+  <a class="brand" href="./index.html?v=21"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="#fff"/><path d="M27.6 13a12.4 12.4 0 0 1-17 14.2A15 15 0 0 0 27.6 13z" fill="#9fb0ff"/><circle cx="11" cy="10.5" r="3.2" fill="#35c4f5"/></svg><b>明珠宇宙</b></a>
   <div class="switch" id="switch" role="tablist" aria-label="切换宇宙">
     <button data-world="cyber" role="tab">赛博纪元</button>
     <button data-world="y2036" role="tab">2036</button>
@@ -66,7 +68,7 @@
 
 <!-- ============ 货架 ============ -->
 <section id="shelfCopy" aria-live="polite">
-  <h2 id="scTitle">满级之后的她</h2>
+  <h2 id="scTitle">脑洞满级版</h2>
   <p id="scTag"></p>
 </section>
 
@@ -88,6 +90,7 @@
 <div id="bubble" role="status"><span class="b-txt" id="bTxt"></span></div>
 
 <aside id="panel" aria-label="手办档案">
+  <button class="p-grip" id="pGrip" type="button" aria-expanded="false"><i></i><span>上滑看档案</span></button>
   <div class="p-head"><span class="p-rar" id="pRar">常规款</span><span id="pCore"></span></div>
   <h2 class="p-name" id="pName"></h2>
   <div class="p-tabs" role="tablist">
@@ -110,13 +113,14 @@
 <!-- ============ 底部：图鉴 ============ -->
 <footer id="dock">
   <div class="dex" id="dex" aria-label="图鉴"></div>
-  <button class="btn btn--main" id="btnTake">一键端盒</button>
+  <button class="btn btn--main" id="btnTake">我全都要 · 一键端盒</button>
+  <button class="btn only-m" id="btnUgc2" type="button">测测我</button>
 </footer>
 
 <!-- ============ 转场与隐藏款 ============ -->
 <div id="curtain" aria-hidden="true"><span id="cName"></span></div>
 <div id="flash" aria-hidden="true"></div>
-<section id="ssr" aria-hidden="true"><div class="ssr-in"><span class="ssr-big">隐藏款</span><span class="ssr-odds">10% 的概率，被你拆到了</span></div></section>
+<section id="ssr" aria-hidden="true"><i class="ssr-ray"></i><div class="ssr-in"><span class="ssr-big">隐藏款</span><span class="ssr-odds">10% 的概率，被你拆到了</span></div></section>
 <div id="toast" role="status"></div>
 
 <!-- ============ 端盒：真人页 ============ -->
@@ -125,7 +129,7 @@
   <div class="fn-top">
     <figure class="fn-photo" id="fnPhoto"></figure>
     <div>
-      <p class="kick">001 号现实宇宙 · 本尊</p>
+      <p class="kick">明珠周刊 · 本期观测结束</p>
       <h2 class="fn-name" id="fnName"></h2>
       <ul class="fn-intro" id="fnIntro"></ul>
     </div>
@@ -136,31 +140,32 @@
     <div>
       <p class="fn-close" id="fnClose"></p>
       <p id="fnQrHint"></p>
-      <button class="btn btn--main" id="btnUgc">生成你自己的盲盒</button>
+      <button class="btn btn--main" id="btnUgc">测测你的出厂配置</button>
     </div>
   </div>
 </section>
 
 <!-- ============ 共创：生成你的盲盒 ============ -->
-<section id="ugc" class="sheet" aria-label="生成你的盲盒">
+<section id="ugc" class="sheet" aria-label="测测你的出厂配置">
   <button class="sheet-x" data-close="ugc">关闭</button>
   <div class="ug-grid">
     <form class="ug-form" id="ugForm" autocomplete="off">
-      <h2>如果你也是一套盲盒，<br>你会是什么？</h2>
+      <h2>平行宇宙这么大，<br>顺便测测你的出厂配置？</h2>
       <label class="ug-f"><span>昵称</span><input id="ugName" maxlength="10" placeholder="写下你的名字"></label>
-      <div class="ug-f"><span>选 3 个你的内核</span><div class="ug-tags" id="ugTags"></div></div>
+      <div class="ug-f"><span>选 3 个出厂标签</span><div class="ug-tags" id="ugTags"></div></div>
       <div class="ug-f"><span>宇宙</span><div class="ug-tags ug-skin"><button type="button" data-skin="cyber" class="on">赛博纪元</button><button type="button" data-skin="y2036">2036</button></div></div>
       <label class="ug-f ug-file"><span>照片（可选，只在你的设备上处理）</span><input id="ugPhoto" type="file" accept="image/*"><em id="ugPhotoName">选择照片</em></label>
-      <button class="btn btn--main" id="ugGo" type="submit">生成海报</button>
+      <button class="btn btn--main" id="ugGo" type="submit">打印我的平行宇宙通行证</button>
     </form>
     <div class="ug-out">
-      <img id="ugImg" alt="你的盲盒海报预览">
-      <p id="ugSave">左边一改，海报就跟着变</p>
+      <img id="ugImg" alt="你的平行宇宙通行证预览">
+      <p id="ugSave">改一下，通行证就跟着变</p>
+      <button class="btn only-m" id="ugEdit" type="button">返回再改改</button>
     </div>
   </div>
 </section>
 
 <noscript><p class="nojs">请使用支持 JavaScript 与 WebGL 的浏览器打开。</p></noscript>
-<script type="module" src="js/app.js?v=11"></script>
+<script type="module" src="js/app.js?v=21"></script>
 </body>
 </html>
