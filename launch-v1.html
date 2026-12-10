@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>明珠宇宙 · 发布会</title>
+<meta name="description" content="把一个人当成一款产品来发布：4 颗人格核心，2 个平行宇宙，8 款盲盒。">
+<meta name="theme-color" content="#0a0a10">
+<link rel="stylesheet" href="./fonts/fonts.css">
+<link rel="stylesheet" href="./css/launch.css">
+<script type="importmap">
+{ "imports": { "three": "./js/vendor/three.module.js", "three/addons/": "./js/vendor/addons/" } }
+</script>
+<script src="./js/vendor/gsap/gsap.min.js" defer></script>
+<script src="./js/vendor/gsap/ScrollTrigger.min.js" defer></script>
+<script type="module" src="./js/launch.js"></script>
+</head>
+<body>
+<a class="skip" href="#teardown">跳到发布内容</a>
+
+<!-- 背景层：网格 / 辉光 / 扫描线 -->
+<div class="fx fx-grid" aria-hidden="true"></div>
+<div class="fx fx-glow" aria-hidden="true"></div>
+<canvas id="gl" aria-hidden="true"></canvas>
+<div class="fx fx-scan" aria-hidden="true"></div>
+
+<nav class="nav">
+  <div class="wrap row">
+    <a class="logo" href="#top" aria-label="明珠宇宙，回到顶部">
+      <span class="logo-cn glitch-logo" data-text="明珠宇宙">明珠宇宙</span>
+      <span class="logo-en">MZ<b>//</b>VERSE</span>
+    </a>
+    <div class="links">
+      <a href="#teardown">拆解</a>
+      <a href="#series">系列</a>
+      <a href="#lineup">阵容</a>
+      <a href="#spec">规格</a>
+    </div>
+    <div class="nav-r">
+      <a class="tag red" href="./play.html">拆盒入口</a>
+      <span class="clock" id="clock">MZ 00:00:00</span>
+    </div>
+  </div>
+</nav>
+
+<main>
+  <!-- ============ HERO ============ -->
+  <header class="hero" id="top">
+    <div class="wrap hero-in">
+      <div class="kicker" data-enter>
+        <span class="tag red">2026.12 发布</span>
+        <span class="slashes">//</span>
+        <span class="tag">人格盲盒 · 首发两季</span>
+      </div>
+      <h1 class="hero-title" data-enter>
+        <span class="glitch" data-text="明珠宇宙">明珠宇宙</span>
+      </h1>
+      <p class="hero-sub" data-enter>同一个她，换一个宇宙，照样发光。</p>
+      <p class="hero-lead" data-enter>把一个人当成一款产品来发布：<b>4 颗人格核心</b>，<b>2 个平行宇宙</b>，<b>8 款盲盒</b>，其中 2 款隐藏。</p>
+      <div class="actions" data-enter>
+        <a class="btn solid" href="./play.html" data-glitch="开始拆盒 →"><span>开始拆盒 →</span></a>
+        <a class="btn ghost" href="#teardown"><span>看发布会 ↓</span></a>
+      </div>
+    </div>
+    <div class="hero-hud wrap" aria-hidden="true">
+      <span>LOT 001 // SEALED</span>
+      <span class="scroll-hint">▼ 向下滚动 // SCROLL</span>
+      <span>SSR RATE <b>10%</b></span>
+    </div>
+  </header>
+
+  <!-- ============ 01 拆解 ============ -->
+  <section class="chapter" id="teardown" aria-labelledby="td-h">
+    <div class="pin">
+      <div class="wrap pin-grid">
+        <div class="pin-copy">
+          <div class="sec-no"><i></i>01 // 拆解 · TEARDOWN</div>
+          <h2 class="era-title" id="td-h">
+            <span class="l1">一个人<span class="op">，</span>拆开是</span>
+            <span class="l2 neon">四颗核心</span>
+          </h2>
+          <ol class="steps" id="tdSteps">
+            <li class="step on">
+              <span class="step-k">STEP 01 · 封装</span>
+              <p>一盒一个她。两季八款，开之前谁也不知道里面是哪一个宇宙的她。</p>
+            </li>
+            <li class="step">
+              <span class="step-k">STEP 02 · 开封</span>
+              <p>外壳拆开，里面永远是同一个本体：同样的身高、同样的笑。</p>
+            </li>
+            <li class="step">
+              <span class="step-k">STEP 03 · 标配件</span>
+              <p>低马尾、银框方眼镜。出厂标配，换到哪个宇宙都不会变。</p>
+            </li>
+            <li class="step">
+              <span class="step-k">STEP 04 · 人格核心</span>
+              <p>真正决定她在每个宇宙变成谁的，是这四颗核心。第四颗加密了，拆到隐藏款才解锁。</p>
+            </li>
+          </ol>
+        </div>
+        <div class="pin-meter" aria-hidden="true">
+          <span class="meter-k">STEP</span>
+          <b id="tdNum">01</b><span class="meter-of">/ 04</span>
+          <span class="meter-bar"><i id="tdBar"></i></span>
+        </div>
+      </div>
+      <!-- 标注层：位置由 3D 锚点实时投影 -->
+      <svg class="leaders" id="leaders" aria-hidden="true"></svg>
+      <div class="callouts" id="callouts"></div>
+    </div>
+  </section>
+
+  <!-- ============ 02 系列 ============ -->
+  <section class="chapter" id="series" aria-labelledby="sr-h">
+    <div class="pin">
+      <div class="series-glow" aria-hidden="true"></div>
+      <div class="wrap pin-grid">
+        <div class="pin-copy">
+          <div class="sec-no"><i></i>02 // 系列 · SERIES</div>
+          <h2 class="era-title" id="sr-h">
+            <span class="l1">同一个她<span class="op">+</span>换个宇宙<span class="op">=</span></span>
+            <span class="l2 neon">照样发光</span>
+          </h2>
+          <div class="series-cards">
+            <article class="sc cut" data-series="0">
+              <span class="sc-code">SERIES 01 // EARTH-2077</span>
+              <h3>赛博纪元</h3>
+              <p class="sc-head">满级之后的她</p>
+              <p>把她身上的每一个特质，放大到星际级别。</p>
+              <p class="sc-pair">「会倾听」在这里是 <b>情绪解码师</b></p>
+              <span class="serial">S-01</span>
+            </article>
+            <article class="sc cut amber" data-series="1">
+              <span class="sc-code">SERIES 02 // ANNO 2036</span>
+              <h3>2036 · 十年后</h3>
+              <p class="sc-head">十年后的她</p>
+              <p>同样的特质，十年后真的可能成为的样子。</p>
+              <p class="sc-pair">同一颗核心，在这里是 <b>深夜播客主理人</b></p>
+              <span class="serial">S-02</span>
+            </article>
+          </div>
+        </div>
+        <div class="pin-meter" aria-hidden="true">
+          <span class="meter-k">WORLD</span>
+          <b id="srNum">2077</b>
+          <span class="meter-bar"><i id="srBar"></i></span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 03 阵容 ============ -->
+  <section class="block" id="lineup" aria-labelledby="ln-h">
+    <div class="wrap">
+      <div class="head">
+        <div>
+          <div class="sec-no"><i></i>03 // 阵容 · LINEUP</div>
+          <h2 class="era-title small" id="ln-h"><span class="l2 neon">八种活法，一个本体</span></h2>
+        </div>
+        <p class="head-note">// 每季四款：三款常规，一款隐藏。隐藏款只在拆到的那一刻揭晓。</p>
+      </div>
+      <div class="row-k"><span class="tag red">SERIES 01</span>赛博纪元 · EARTH-2077</div>
+      <div class="roles" id="roles1"></div>
+      <div class="row-k"><span class="tag amber">SERIES 02</span>2036 · 十年后 · ANNO 2036</div>
+      <div class="roles" id="roles2"></div>
+    </div>
+  </section>
+
+  <!-- ============ 04 规格 ============ -->
+  <section class="block" id="spec" aria-labelledby="sp-h">
+    <div class="wrap">
+      <div class="head">
+        <div>
+          <div class="sec-no"><i></i>04 // 规格 · SPEC</div>
+          <h2 class="era-title small" id="sp-h"><span class="l2 neon">出厂参数</span></h2>
+        </div>
+        <p class="head-note">// 数值来自对本人的长期观察，误差在一顿火锅以内。</p>
+      </div>
+      <div class="spec-grid">
+        <div class="stats">
+          <div class="s"><span class="n">02</span><span class="l">季 · SERIES</span></div>
+          <div class="s"><span class="n">08</span><span class="l">款 · FIGURES</span></div>
+          <div class="s"><span class="n">02</span><span class="l">隐藏款 · SECRET</span></div>
+          <div class="s"><span class="n">10%</span><span class="l">隐藏概率 · SSR RATE</span></div>
+          <div class="s"><span class="n">04</span><span class="l">人格核心 · CORES</span></div>
+          <div class="s"><span class="n">∞</span><span class="l">可复刻宇宙 · SKINS</span></div>
+        </div>
+        <div class="spec-side">
+          <div class="statbar">
+            <div class="statbar-h"><span>属性面板 // ATTRIBUTES</span><span>MZ-001</span></div>
+            <div class="cells" id="cells"></div>
+          </div>
+          <p class="manual cut">
+            <b>使用说明</b>当你需要一个认真听你说话的人时，拆她。本品慢热，开封后请多聊两句；熟了之后会自动加载弹幕库，届时请勿惊慌。
+            <span class="serial">P-14</span>
+          </p>
+        </div>
+      </div>
+      <div class="brandword">
+        <span class="bw-k">品牌一词 // FIRST WORD</span>
+        <p class="bw-q">别人想起她，冒出来的第一个词是：<b class="neon">会倾听</b></p>
+      </div>
+      <div class="next cut">
+        <span class="tag">NEXT // 第三季</span>
+        <div>
+          <h3>旧日胶片</h3>
+          <p>同样的四颗核心，换进一卷老胶片里。筹备中。</p>
+        </div>
+        <span class="serial">N-03</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 收尾 ============ -->
+  <section class="block cta" id="now" aria-labelledby="cta-h">
+    <div class="wrap">
+      <div class="sec-no center"><i></i>05 // 现在 · NOW</div>
+      <h2 class="cta-title" id="cta-h"><span class="glitch" data-text="轮到你拆她了">轮到你拆她了</span></h2>
+      <p class="cta-lead">平行宇宙里的她都很酷，但 001 号宇宙的这一个，就坐在你身边。</p>
+      <ol class="howto" aria-label="三步玩法">
+        <li><span class="h-n">01</span><b>拆一盒</b><span>随机掉落，十分之一的概率是隐藏款</span></li>
+        <li><span class="h-n">02</span><b>集图鉴</b><span>两季八款，看你能凑齐几个宇宙的她</span></li>
+        <li><span class="h-n">03</span><b>生成你的盲盒</b><span>把你自己也做成一款，发给朋友</span></li>
+      </ol>
+      <div class="actions center">
+        <a class="btn solid big" href="./play.html" data-glitch="开始拆盒 →"><span>开始拆盒 →</span></a>
+        <a class="btn ghost" href="./play.html#ugc"><span>生成我的盲盒</span></a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-row">
+    <span class="logo-cn small">明珠宇宙</span>
+    <span>期末展示作品 · 盲盒中的职业与属性均为虚构设定</span>
+    <span class="mono">MZ-VERSE // 2026</span>
+  </div>
+</footer>
+</body>
+</html>

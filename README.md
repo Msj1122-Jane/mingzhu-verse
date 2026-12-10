@@ -1,0 +1,78 @@
+# 明珠宇宙 · MINGZHU VERSE
+
+三个页面：
+
+- `index.html`：**首页**。首屏群像 → 01 阵容查看器 → 02 人格核心 → 03 宇宙档案 → 04 拆盒 → 05 共创。
+- `launch-v1.html`：旧的红黑滚动发布页，留作备份，首页没有链接指向它。
+- `play.html`：**拆盒页**。真正动手拆盲盒、收集图鉴、生成自己的盲盒海报。首页里所有「开始拆盒」都通往这里。
+
+在线版：https://msj1122-jane.github.io/mingzhu-verse/
+
+纯静态网站。在自己电脑上打开：
+
+- **Mac**：双击 `start.command`（第一次可能要右键 → 打开）。浏览器会自动打开 http://localhost:5178
+- **Windows**：双击 `start.bat`
+- 两者都需要电脑上装有 Python 3。直接双击 index.html 打不开（浏览器禁止本地模块），必须走本地服务器。
+
+## 换素材：只改 `js/config.js`，再把文件丢进对应文件夹
+
+| 想换什么 | 文件放哪 | config.js 里改哪 |
+|---|---|---|
+| 真人照片（结尾页 + UGC） | `assets/img/` | `PERSON.photo`，竖版 3:4 最佳 |
+| 微信二维码 | `assets/img/` | `PERSON.qr` |
+| 建模好的手办 | `assets/models/xxx.glb` | 对应 `BOXES[].model` |
+| 角色台词配音 | `assets/voice/xxx.mp3` | `BOXES[].hotspots[].voice` |
+| 001 现实卡配音 | `assets/voice/` | `CORES.xxx.reality.voice` |
+| 音效、配乐 | `assets/audio/` | `AUDIO`：文件名、音量、从第几秒开始、循环到哪 |
+| UGC 海报边框 | `assets/img/frame-cyber.png` 等 | `UGC.frame.cyber / y2036`（1080×1440 透明 PNG） |
+| 文案、属性值、SSR 概率 | — | `BOXES`、`CORES`、`SITE.ssrRate` |
+
+- `.glb` 会自动缩放到统一高度并放在底座中心，自带动画会自动播放。没填就用程序生成的手办。
+- 没有 mp3 时，台词用合成音“哔哔”声代替，不会报错。
+- 加第三个系列（旧日胶片）：在 `WORLDS` 加一项，在 `BOXES` 加 4 个盒子，`world` 填新 id。
+
+## 改完怎么更新线上版
+
+- **网页上改**（改文案最方便）：在 GitHub 打开 `js/config.js` → 点铅笔图标 → 改完点 Commit changes。
+- **传图片**：在 GitHub 打开 `assets/img/` → Add file → Upload files，再去 `config.js` 填文件名。
+- 提交到 `main` 分支后，线上版一两分钟自动更新。没看到变化，见文末「改完代码看不到变化？」。
+- 仓库是公开的，真人照片和微信二维码传上去后任何人都能看到，先问过本人。
+
+## 现场演示快捷键
+
+| 键 | 作用 |
+|---|---|
+| `H` | 下一盒必出 SSR（右下角会亮一个金色小点，只有你看得见） |
+| `1` / `2` | 切换宇宙 |
+| `Space` | 拆开当前盒子 |
+| `Esc` | 返回 / 关闭 |
+| `P` | 直接进结尾页 |
+| `F` | 全屏 |
+| `Shift + R` | 清空图鉴，重新开始 |
+
+收集进度存在浏览器本地；正式演示前按一次 `Shift + R`。
+
+## 首页说明
+
+- 代码：`index.html`、`css/site.css`、`js/site.js`。手办造型在 `js/figure.js`，两个页面共用。
+- 角色名、简介、人格核心、隐藏款概率从 `js/config.js` 读取，改一处，首页和拆盒页同步；其余文案直接改 `index.html`。
+- 隐藏款在首页只露剪影，不显示名字，避免剧透。
+- 声音默认关闭：首屏右上角的圆形按钮开配乐（标题会跟着鼓点动），导航栏的「音效」开按钮声。
+- 配乐由 Mureka AI 生成，页脚已注明。两首原文件末尾各有一段约 2 秒的提示音，循环时不会播到。
+- 字体：全站只用 975 圆体（`fonts/round.css`，中粗两档，SIL OFL 开源字体），已放在本地，断网可用。`fonts/fonts.css` 里的旧字体只给 `launch-v1.html` 用。
+- 动画用 GSAP（`js/vendor/gsap/`，GSAP 标准免费许可）。
+
+## 拆盒页说明
+
+- 代码：`play.html`、`css/play.css`、`js/app.js`（流程）、`js/stage.js`（3D 场景和盒子包装）、`js/portraits.js`（图鉴头像）、`js/poster.js`（海报）。
+- 盒子颜色在 `js/stage.js` 的 `PACK` 里改。
+- 声音：`js/audio.js`。选盒、拆盒放主舞台配乐；现实卡、结尾页、海报页放电台配乐。进入宇宙后自动播放，右上角按钮静音。音频文件缺了也不报错，会退回合成音。
+
+## 改完代码看不到变化？
+
+浏览器会缓存旧文件。把 `index.html` 和 `play.html` 里所有的 `v=11` 一起换成更大的数字（比如 `v=12`），再刷新。
+
+## 素材来源
+
+- 字体许可证见 `fonts/OFL.txt`；three.js 为 MIT 许可；GSAP 为其标准免费许可。
+- 两首配乐由 Mureka AI 生成。

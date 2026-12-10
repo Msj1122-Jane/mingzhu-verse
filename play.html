@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1b2fff">
+<title>拆盒 · 明珠宇宙</title>
+<link rel="stylesheet" href="fonts/round.css?v=11">
+<link rel="stylesheet" href="css/play.css?v=11">
+<!-- 改了 js 或 css 之后，把 v=11 往上加，手机和电脑就不会用旧缓存 -->
+<script type="importmap">
+{
+ "imports": {
+  "three": "./js/vendor/three.module.js",
+  "three/addons/": "./js/vendor/addons/",
+  "./js/config.js": "./js/config.js?v=11",
+  "./js/figure.js": "./js/figure.js?v=11",
+  "./js/fonts.js": "./js/fonts.js?v=11",
+  "./js/portraits.js": "./js/portraits.js?v=11",
+  "./js/stage.js": "./js/stage.js?v=11",
+  "./js/audio.js": "./js/audio.js?v=11",
+  "./js/poster.js": "./js/poster.js?v=11",
+  "./js/util.js": "./js/util.js?v=11"
+ }
+}
+</script>
+</head>
+<body data-world="cyber" data-mode="intro">
+
+<canvas id="gl" aria-label="3D 盲盒展台"></canvas>
+
+<!-- ============ 开场：选宇宙 ============ -->
+<section id="intro" aria-label="选择宇宙">
+  <div class="boot" role="status"><i class="pearl"></i><p>正在把她装进盒子</p></div>
+  <div class="in-main">
+    <h1>先选一个宇宙</h1>
+    <div class="in-cards">
+      <button class="uni uni--cyber" data-enter="cyber">
+        <span class="uni-im" data-cast="cyber"></span>
+        <span class="uni-t">赛博纪元</span>
+        <span class="uni-s">满级之后的她</span>
+      </button>
+      <button class="uni uni--real" data-enter="y2036">
+        <span class="uni-im" data-cast="y2036"></span>
+        <span class="uni-t">2036</span>
+        <span class="uni-s">十年后的她</span>
+      </button>
+    </div>
+    <a class="in-back" href="./index.html?v=11">回首页</a>
+  </div>
+</section>
+
+<!-- ============ 顶栏 ============ -->
+<header id="bar">
+  <a class="brand" href="./index.html?v=11"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="#fff"/><path d="M27.6 13a12.4 12.4 0 0 1-17 14.2A15 15 0 0 0 27.6 13z" fill="#9fb0ff"/><circle cx="11" cy="10.5" r="3.2" fill="#35c4f5"/></svg><b>明珠宇宙</b></a>
+  <div class="switch" id="switch" role="tablist" aria-label="切换宇宙">
+    <button data-world="cyber" role="tab">赛博纪元</button>
+    <button data-world="y2036" role="tab">2036</button>
+    <i class="knob" aria-hidden="true"></i>
+  </div>
+  <div class="bar-r">
+    <span class="count">已收集 <b id="cntBox">0</b> / 8</span>
+    <button id="mute" class="mute" aria-label="声音开关"><i></i><i></i><i></i></button>
+  </div>
+</header>
+
+<!-- ============ 货架 ============ -->
+<section id="shelfCopy" aria-live="polite">
+  <h2 id="scTitle">满级之后的她</h2>
+  <p id="scTag"></p>
+</section>
+
+<!-- ============ 选中盒子：摇 / 拆 ============ -->
+<section id="focusUI">
+  <div class="f-hint"><span>摇一摇，听听动静</span><p id="fHint"></p></div>
+  <div class="f-actions">
+    <button class="btn" id="btnBack">换一盒</button>
+    <button class="hold" id="btnOpen" aria-label="长按拆开">
+      <svg viewBox="0 0 120 120" aria-hidden="true"><circle class="hold-track" cx="60" cy="60" r="54"/><circle class="hold-fill" id="holdFill" cx="60" cy="60" r="54"/></svg>
+      <span><b>长按</b>拆开</span>
+    </button>
+    <button class="btn" id="btnShake">摇一摇</button>
+  </div>
+</section>
+
+<!-- ============ 把玩：热点、气泡、档案 ============ -->
+<div id="hotspots"></div>
+<div id="bubble" role="status"><span class="b-txt" id="bTxt"></span></div>
+
+<aside id="panel" aria-label="手办档案">
+  <div class="p-head"><span class="p-rar" id="pRar">常规款</span><span id="pCore"></span></div>
+  <h2 class="p-name" id="pName"></h2>
+  <div class="p-tabs" role="tablist">
+    <button class="on" data-tab="verse" role="tab">在这个宇宙</button>
+    <button data-tab="real" role="tab">在现实里</button>
+  </div>
+  <div class="p-body">
+    <div class="p-pane on" data-pane="verse">
+      <p class="p-doss" id="pDoss"></p>
+      <ul class="p-stats" id="pStats"></ul>
+    </div>
+    <div class="p-pane" data-pane="real" id="pReal"></div>
+  </div>
+  <div class="p-actions">
+    <button class="btn btn--main" id="btnAgain">再拆一盒</button>
+    <button class="btn" id="btnOther">换个宇宙</button>
+  </div>
+</aside>
+
+<!-- ============ 底部：图鉴 ============ -->
+<footer id="dock">
+  <div class="dex" id="dex" aria-label="图鉴"></div>
+  <button class="btn btn--main" id="btnTake">一键端盒</button>
+</footer>
+
+<!-- ============ 转场与隐藏款 ============ -->
+<div id="curtain" aria-hidden="true"><span id="cName"></span></div>
+<div id="flash" aria-hidden="true"></div>
+<section id="ssr" aria-hidden="true"><div class="ssr-in"><span class="ssr-big">隐藏款</span><span class="ssr-odds">10% 的概率，被你拆到了</span></div></section>
+<div id="toast" role="status"></div>
+
+<!-- ============ 端盒：真人页 ============ -->
+<section id="finale" class="sheet" aria-label="一键端盒">
+  <button class="sheet-x" data-close="finale">关闭</button>
+  <div class="fn-top">
+    <figure class="fn-photo" id="fnPhoto"></figure>
+    <div>
+      <p class="kick">001 号现实宇宙 · 本尊</p>
+      <h2 class="fn-name" id="fnName"></h2>
+      <ul class="fn-intro" id="fnIntro"></ul>
+    </div>
+  </div>
+  <div class="fn-cards" id="fnCards"></div>
+  <div class="fn-cta">
+    <div class="fn-qr" id="fnQr"></div>
+    <div>
+      <p class="fn-close" id="fnClose"></p>
+      <p id="fnQrHint"></p>
+      <button class="btn btn--main" id="btnUgc">生成你自己的盲盒</button>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 共创：生成你的盲盒 ============ -->
+<section id="ugc" class="sheet" aria-label="生成你的盲盒">
+  <button class="sheet-x" data-close="ugc">关闭</button>
+  <div class="ug-grid">
+    <form class="ug-form" id="ugForm" autocomplete="off">
+      <h2>如果你也是一套盲盒，<br>你会是什么？</h2>
+      <label class="ug-f"><span>昵称</span><input id="ugName" maxlength="10" placeholder="写下你的名字"></label>
+      <div class="ug-f"><span>选 3 个你的内核</span><div class="ug-tags" id="ugTags"></div></div>
+      <div class="ug-f"><span>宇宙</span><div class="ug-tags ug-skin"><button type="button" data-skin="cyber" class="on">赛博纪元</button><button type="button" data-skin="y2036">2036</button></div></div>
+      <label class="ug-f ug-file"><span>照片（可选，只在你的设备上处理）</span><input id="ugPhoto" type="file" accept="image/*"><em id="ugPhotoName">选择照片</em></label>
+      <button class="btn btn--main" id="ugGo" type="submit">生成海报</button>
+    </form>
+    <div class="ug-out">
+      <img id="ugImg" alt="你的盲盒海报预览">
+      <p id="ugSave">左边一改，海报就跟着变</p>
+    </div>
+  </div>
+</section>
+
+<noscript><p class="nojs">请使用支持 JavaScript 与 WebGL 的浏览器打开。</p></noscript>
+<script type="module" src="js/app.js?v=11"></script>
+</body>
+</html>
