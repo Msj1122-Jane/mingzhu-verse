@@ -29,9 +29,11 @@ export class Sound {
     });
   }
 
-  _fetch(src) {
+  _fetch(src, left = 2) {
     return fetch(src).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
-      .catch((e) => { console.warn('[MINGZHU] 音频载入失败，改用合成声：', src, e.message); return null; });
+      .catch((e) => {
+        if (left && e.message !== '404') return new Promise((r) => setTimeout(r, 1500)).then(() => this._fetch(src, left - 1));   // 网络抖一下就再试
+        console.warn('[MINGZHU] 音频载入失败，改用合成声：', src, e.message); return null; });
   }
 
   unlock() {
@@ -93,13 +95,13 @@ export class Sound {
     const tr = this.tracks[name] ??= {};
     if (!tr.job) tr.job = (async () => {
       const data = await this._fetch(c.src);
-      if (!data) return;
+      if (!data) { tr.job = null; return; }
       // 手机上用低一档采样率解码，省内存
       const dec = small ? new OfflineAudioContext(2, 1, 32000) : ctx;
       const buf = await dec.decodeAudioData(data).catch(() => null);
       if (!buf) return;
       const s = ctx.createBufferSource(), g = ctx.createGain();
-      s.buffer = buf; s.loop = true; s.loopEnd = Math.min(c.end ?? buf.duration, buf.duration);
+      s.buffer = buf; s.loop = true; s.loopStart = 0.05; s.loopEnd = Math.min((c.end ?? buf.duration) + 0.05, buf.duration);   // 跳过 mp3 开头那一小截空白
       g.gain.value = 0;
       s.connect(g).connect(this.duckBus);
       s.start();
@@ -296,7 +298,9 @@ export class Sound {
     this.stopVoice();
     const id = this.voiceId = {};
     if (src && this.ctx) {
-      const [a, buf, b] = await Promise.all([this._side(pre), this.loadVoice(src), this._side(post)]);
+      // 网慢时最多等 1.2 秒，等不到就先出字幕，点了不能没反应
+      const soon = (p) => Promise.race([p, new Promise((r) => setTimeout(r, 1200))]);
+      const [a, buf, b] = await Promise.all([this._side(pre), this.loadVoice(src), this._side(post)].map(soon));
       if (this.voiceId !== id) return null;        // 等文件的时候已经点了别的
       if (buf) {
         const lead = a ? a.len + 0.1 : 0, tail = b ? b.len + 0.15 : 0, all = lead + buf.duration + tail;
@@ -323,7 +327,7 @@ export class Sound {
   async sys(line) {
     if (!this.ok || !line?.src || this.talking) return 0;
     const id = this.voiceId = {};
-    const buf = await this.loadVoice(line.src);
+    const buf = await Promise.race([this.loadVoice(line.src), new Promise((r) => setTimeout(r, 800))]);
     if (!buf || this.voiceId !== id || this.muted) return 0;
     this.current?.forEach((s) => { try { s?.stop(); } catch { /* 已经放完 */ } });
     this.current = [this._say(buf)];
@@ -343,6 +347,7 @@ export class Sound {
   /* 配音提前取回来，点的时候不用等 */
   loadVoice(src) {
     this.voices ??= {};
-    return this.voices[src] ??= this._fetch(src).then((d) => d && new OfflineAudioContext(1, 1, 44100).decodeAudioData(d)).catch(() => null);
+    return this.voices[src] ??= this._fetch(src).then((d) => d && new OfflineAudioContext(1, 1, 44100).decodeAudioData(d)).catch(() => null)
+      .then((b) => { if (!b) delete this.voices[src]; return b; });
   }
 }

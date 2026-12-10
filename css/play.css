@@ -185,7 +185,8 @@ body[data-mode="inspect"] #panel { opacity: 1; pointer-events: auto; transform: 
 .ssr-ray { position: absolute; left: 50%; top: 50%; width: 240vmax; height: 240vmax; margin: -120vmax; opacity: 0; background: repeating-conic-gradient(#8a4dff00 0 9deg, #8a4dff99 12deg, #ffcf57cc 15deg, #8a4dff00 18deg 24deg); }
 #ssr.show .ssr-ray { animation: ray 1.6s var(--out); } @keyframes ray { 0% { opacity: 0; transform: scale(.2); } 25% { opacity: 1; } 100% { opacity: 0; transform: scale(1) rotate(50deg); } }
 /* 赛博纪元的隐藏款，从光框里升起来 */
-.ssr-frame { display: none; } body[data-world="cyber"] .ssr-frame { display: block; position: absolute; left: 50%; top: 50%; height: 100vh; aspect-ratio: 9/16; transform: translate(-50%, -50%) scale(.82); opacity: 0; transition: opacity .35s, transform 1.1s var(--out); background: url(../assets/img/cyber/ssr.webp) center / cover; }
+.ssr-frame { display: none; } body[data-world="cyber"] .ssr-frame { display: block; position: absolute; left: 50%; top: 50%; height: 100vh; aspect-ratio: 9/16; transform: translate(-50%, -50%) scale(.82); opacity: 0; transition: opacity .35s, transform 1.1s var(--out); }
+body:not([data-mode="intro"]) .ssr-frame { background: url(../assets/img/cyber/ssr.webp) center / cover; }
 body[data-world="cyber"] #ssr.show .ssr-frame { opacity: 1; transform: translate(-50%, -50%); } body[data-world="cyber"] .ssr-big { font-size: min(21vw, 15vh); } body[data-world="cyber"] .ssr-odds { font-size: min(4vw, 2.6vh); }
 .ssr-in { position: relative; display: grid; justify-items: center; gap: 12px; color: #fff; opacity: 0; transform: scale(.5); transition: opacity .3s, transform .7s var(--spring); }
 #ssr.show .ssr-in { opacity: 1; transform: none; }
