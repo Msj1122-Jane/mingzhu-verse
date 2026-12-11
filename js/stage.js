@@ -647,7 +647,7 @@ export class Stage {
   async _loadFigure(def) {
     if (def.model) {
       try {
-        const gltf = await this.loader.loadAsync(def.model);
+        const gltf = await Promise.race([this.loader.loadAsync(def.model), new Promise((_, no) => setTimeout(() => no(new Error('超时')), 20000))]);   // 等 20 秒还没来就先用代码小人
         const root = new THREE.Group();
         const model = gltf.scene;
         model.rotation.y = def.modelRotY || 0;      // 有的模型脸不朝 +Z，在 config 里填角度转正
@@ -658,7 +658,8 @@ export class Stage {
         bbox.setFromObject(model);
         const c = bbox.getCenter(new THREE.Vector3());
         model.position.set(-c.x, -bbox.min.y, -c.z);
-        model.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+        // 双面渲染：模型表面有小破洞时，不会透出背景
+        model.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.material.side = THREE.DoubleSide; } });
         root.add(model);
         let mixer = null;
         if (gltf.animations?.length) { mixer = new THREE.AnimationMixer(model); mixer.clipAction(gltf.animations[0]).play(); }
@@ -1003,14 +1004,15 @@ export class Stage {
     const center = new THREE.Vector3();
     ex.holder.getWorldPosition(center);
     const camDir = new THREE.Vector3().subVectors(this.camera.position, center).setY(0).normalize();
+    const fwd = new THREE.Vector3(0, 0, 1).applyQuaternion(ex.holder.getWorldQuaternion(new THREE.Quaternion())).dot(camDir);   // 她的正面对着镜头多少
     const { w, h } = this.size;
-    ex.hotspots.forEach((p) => {
+    ex.hotspots.forEach((p, i) => {
       v.copy(p);
       ex.holder.localToWorld(v);
       const radial = new THREE.Vector3(v.x - center.x, 0, v.z - center.z);
       const facing = radial.lengthSq() < 0.01 ? 1 : radial.normalize().dot(camDir);
       v.project(this.camera);
-      out.push({ x: (v.x * 0.5 + 0.5) * w, y: (-v.y * 0.5 + 0.5) * h, visible: facing > -0.15, depth: facing });
+      out.push({ x: (v.x * 0.5 + 0.5) * w, y: (-v.y * 0.5 + 0.5) * h, visible: facing > -0.15 || (!!ex.def.hotspots[i].front && fwd > 0.25), depth: facing });
     });
     this.cb.onHotspots?.(out);
   }

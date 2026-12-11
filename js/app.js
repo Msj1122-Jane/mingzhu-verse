@@ -22,7 +22,8 @@ setFigureAccent(0xffb52e);
 await fontsReady(EGG_TEXT);
 const art = await shootPortraits().catch((err) => { console.error('立绘渲染失败', err); return null; });
 const pic = (kind, id) => (art ? art[kind][id].toDataURL() : '');
-const FACE = Object.fromEntries(BOXES.map((b) => [b.id, pic('bust', b.id)]));
+// 有真模型的用模型拍的头像（assets/img/face/盒子id.webp），没有的现画
+const FACE = Object.fromEntries(BOXES.map((b) => [b.id, b.model ? `assets/img/face/${b.id}.webp` : pic('bust', b.id)]));
 
 const store = {
   load() { try { return new Set(JSON.parse(localStorage.getItem(STORE) || '[]')); } catch { return new Set(); } },
@@ -91,7 +92,8 @@ const stage = new Stage($('#gl'), {
 const intro = $('#intro');
 if (art) intro.querySelectorAll('[data-cast]').forEach((el) => {
   const ids = BOXES.filter((b) => b.world === el.dataset.cast && b.rarity !== 'SSR').map((b) => b.id);
-  el.innerHTML = [ids[1], ids[2], ids[0]].map((id) => `<img src="${pic('body', id)}" alt="">`).join('');
+  const real = ids.every((id) => BOXES.find((b) => b.id === id).model);       // 三款都有真模型才换，免得两种画风混在一张卡上
+  el.innerHTML = (real ? [ids[1], ids[0], ids[2]] : [ids[1], ids[2], ids[0]]).map((id, i) => `<img src="${real ? `assets/img/face/${id}-full.webp` : pic('body', id)}" alt=""${real && i === 1 ? ' style="z-index:3"' : ''}>`).join('');
 });
 requestAnimationFrame(() => intro.classList.add('ready'));
 // 访客还在选宇宙的时候，先把音乐和欢迎语取回来，点进去就能响
@@ -130,6 +132,8 @@ async function warmVoices(world) {
   const B = BOXES.filter((b) => b.world === world);
   const list = [...B.flatMap((b) => [sysOf('hint', b).src, b.rarity === 'SSR' ? SYS.ssr.src : sysOf('open', b).src, b.voice]), ...B.flatMap((b) => b.hotspots.map((h) => h.voice)), ...Object.values(SYS).map((l) => l.src)];
   for (const src of new Set(list)) { if (id !== warmId) return; if (src) await sound.loadVoice(src); }
+  // 电脑上顺手把模型也取回来（每款 2 MB 多），手机省流量，拆到再下
+  if (!isTouch() && isWide()) for (const b of B) { if (id !== warmId) return; if (b.model) await fetch(b.model).then((r) => r.arrayBuffer()).catch(() => {}); }
 }
 /* 在货架前站着不动半分钟，系统会催一句，最多催两次 */
 let nudgeTimer = 0, nudges = 0;
@@ -239,7 +243,9 @@ async function pickBox(i) {
   $('#fHint').textContent = '';
   if (!window.DeviceMotionEvent?.requestPermission) listenMotion();
   resetHold();
+  const slow = setTimeout(() => { if (state.mode === 'focus') $('#fHint').textContent = '她在路上了，稍等一下'; }, 3200);   // 模型下载慢时给个交代
   await stage.focus(i, def);
+  clearTimeout(slow);
   if (state.mode === 'focus') typeInto($('#fHint'), def.hint, 34);
   state.busy = false;
 }
@@ -607,7 +613,7 @@ function openFinale() {
   photo.innerHTML = '';
   const im = new Image();
   im.alt = PERSON.name;
-  im.src = PERSON.photo || FACE['y2036-eat'];       // 没放照片时用手办头像
+  im.src = PERSON.photo || 'assets/img/face/y2036-eat-full.webp';       // 没放照片时用手办全身照
   im.classList.toggle('toon', !PERSON.photo);
   photo.appendChild(im);
   $('#fnName').textContent = PERSON.name;

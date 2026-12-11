@@ -156,6 +156,8 @@ export const CORES = {
 };
 
 /* 8 款盲盒
+   填了 model 的是真模型（Tripo 生成），道具已经做在模型里，所以热区不再写 prop。脸朝侧面的用 modelRotY 转正。
+   热区写 front: true：道具摆在人物侧后方，但从正面看得到，正面时也显示语音点。
    hotspots：模型上的可点击热点。pos 为模型坐标（模型会被自动缩放到高 2 个单位、脚底在 0）。
    用代码占位模型时，pos 已与占位造型对齐；换成 .glb 后按新模型微调即可。 */
 export const BOXES = [
@@ -178,7 +180,7 @@ export const BOXES = [
     hint: '检测到一盘韭黄炒鸡蛋，正在晃动。',
     dossier: '拒绝赛博熬夜的古老人类。每晚 23:00 准时断电，次日七八点自动开机。一盘韭黄炒鸡蛋或杏鲍菇炒肉就能续航拉满，唯独折耳根会触发系统死机。',
     stats: [['准时断电', 100], ['碳水转化', 100], ['折耳根耐受', 0]],
-    model: 'assets/models/cyber-eat.glb?v=27', modelRotY: -Math.PI / 2,   // Tripo 生成；自带折耳根牌子，所以不再另摆 prop
+    model: 'assets/models/cyber-eat.glb?v=29', modelRotY: -Math.PI / 2,
     hotspots: [
       { pos: [-0.18, 1.04, 0.45], label: '炒菜盘', line: '没人觉得韭黄炒鸡蛋，和杏鲍菇炒肉，很神圣吗？', voice: 'assets/voice/ai/eat_cyber.mp3', ai: true, card: 'sleep' },
       { pos: [0.63, 0.87, 0.3], label: '折耳根警报', pre: 'alert', line: '折耳根就应该灭绝。', voice: 'assets/voice/zheergen_cyber.mp3', card: 'noroot' },
@@ -190,11 +192,11 @@ export const BOXES = [
     hint: '有一个橘子，滚过去了。',
     dossier: '跳远拿尺子量出 1.2 米，音乐考唱《水手》被老师判“跑调很严重”。面板废柴一个，但硬靠每天五六公里把体育刷成满分，顺手还能画出齐白石神韵的小虾。',
     stats: [['毅力', 100], ['体育', 100], ['音准', 3]],
-    model: null,
+    model: 'assets/models/cyber-speak.glb?v=29', modelRotY: -Math.PI / 2,
     hotspots: [
-      { pos: [-0.5, 2.06, -0.1], label: '跳远成绩', line: '跳远一米二，拿尺子量的，不接受复核。', voice: 'assets/voice/ai/speak_cyber.mp3', ai: true },
-      { pos: [0.24, 0.99, 0.66], label: '食堂的橘子', line: '加入长跑队每天跑五六公里，没退出的原因，是因为跑完食堂会送一个橘子。', voice: 'assets/voice/orange_cyber.mp3', prop: { type: 'orange', at: [0.24, 0.74, 0.64] } },
-      { pos: [-0.54, 1.1, 0.52], label: '《水手》', line: '我原本以为自己唱歌还不赖，直到音乐考试唱了最拿手的《水手》，老师竟敢说我跑调很严重。', voice: 'assets/voice/sailor.mp3', prop: { type: 'song', at: [-0.72, 0.9, 0.48], ry: 0.3 } },
+      { pos: [-0.3, 0.2, 0.74], label: '跳远成绩', line: '跳远一米二，拿尺子量的，不接受复核。', voice: 'assets/voice/ai/speak_cyber.mp3', ai: true },
+      { pos: [0.2, 0.3, 0.4], label: '食堂的橘子', line: '加入长跑队每天跑五六公里，没退出的原因，是因为跑完食堂会送一个橘子。', voice: 'assets/voice/orange_cyber.mp3' },
+      { pos: [0.6, 0.42, 0.46], label: '《水手》', line: '我原本以为自己唱歌还不赖，直到音乐考试唱了最拿手的《水手》，老师竟敢说我跑调很严重。', voice: 'assets/voice/sailor.mp3' },
     ],
   },
   {
@@ -203,11 +205,11 @@ export const BOXES = [
     hint: '正在抽取灵魂。本盒已自动剔除数学元素。',
     dossier: '脑内每秒刷新 100 个抽象点子，实施率 0%。高中曾立志竞选省长、把数学踢出河南高考。偶尔在脑海里开丢脸复盘会，但情绪气象站一秒就能多云转晴。',
     stats: [['脑洞产量', 100], ['自愈速度', 98], ['实施率', 0]],
-    model: null,
+    model: 'assets/models/cyber-ssr.glb?v=29', modelRotY: -Math.PI / 2,
     hotspots: [
-      { pos: [0.78, 0.5, 0.5], label: '脑洞档案', line: '今日新增点子一百个，已实施零个，进度正常。', voice: 'assets/voice/ai/ssr_cyber.mp3', ai: true, card: 'math' },
-      { pos: [-0.68, 2.23, 0.12], label: '脑洞气泡', pre: 'review', line: '韩明珠，你又干了点啥丢脸的事情。', voice: 'assets/voice/review.mp3', prop: { type: 'bubble', at: [-0.68, 1.95, 0.1] } },
-      { pos: [0.6, 2.22, 0.12], label: '半雨半晴', pre: 'cloud', line: '刚才还在内耗……算了，换个场景看个视频，天晴了！', voice: 'assets/voice/ai/cloud.mp3', ai: true, prop: { type: 'cloud', at: [0.72, 1.98, 0.1], s: 1.15 } },
+      { pos: [0.24, 0.92, 0.46], label: '脑洞档案', line: '今日新增点子一百个，已实施零个，进度正常。', voice: 'assets/voice/ai/ssr_cyber.mp3', ai: true, card: 'math' },
+      { pos: [0.69, 1.62, -0.42], front: true, label: '脑洞气泡', pre: 'review', line: '韩明珠，你又干了点啥丢脸的事情。', voice: 'assets/voice/review.mp3' },
+      { pos: [-0.72, 2.2, 0.12], label: '半雨半晴', pre: 'cloud', line: '刚才还在内耗……算了，换个场景看个视频，天晴了！', voice: 'assets/voice/ai/cloud.mp3', ai: true, prop: { type: 'cloud', at: [-0.72, 1.96, 0.1], s: 1.15 } },
     ],
   },
 
@@ -218,10 +220,10 @@ export const BOXES = [
     hint: '盒子里，有人在憋笑。',
     dossier: '虽然没真去德云社，但把生活里的丢脸小事全攒成了段子。高浓度 ENFJ 现场发功，专治各种聚会冷场与情绪低落。',
     stats: [['上座率', 100], ['段子库存', 98], ['高冷时长', 3]],
-    model: null,
+    model: 'assets/models/y2036-listen.glb?v=29', modelRotY: -Math.PI / 2 + 0.45,   // 多转一点，招牌不挡脸
     hotspots: [
-      { pos: [0.42, 1.2, 0.62], label: '麦克风', line: '小初高班主任联名认证：天生吃喜剧这碗饭。', voice: 'assets/voice/ai/listen_2036.mp3', ai: true, card: 'show' },
-      { pos: [-0.32, 1.1, 0.66], label: '折扇', line: '史料记载，班主任劝谏珠去德云社，珠善之。', voice: 'assets/voice/deyun_2036.mp3', prop: { type: 'fan', at: [-0.32, 0.71, 0.64], s: 0.72, ry: 0.15 } },
+      { pos: [0.12, 1.34, 0.24], label: '麦克风', line: '小初高班主任联名认证：天生吃喜剧这碗饭。', voice: 'assets/voice/ai/listen_2036.mp3', ai: true, card: 'show' },
+      { pos: [-0.22, 1.02, 0.18], label: '折扇', line: '史料记载，班主任劝谏珠去德云社，珠善之。', voice: 'assets/voice/deyun_2036.mp3' },
     ],
   },
   {
@@ -230,10 +232,10 @@ export const BOXES = [
     hint: '碗筷已经摆好，就等开饭。',
     dossier: '别人探店挑三拣四，她的最高评价是“能吃，都挺神圣”。早上八点准时打卡，晚上十点准时下播睡觉，天王老子来了也不能耽误老式人类养生。',
     stats: [['光盘率', 100], ['准点下播', 100], ['挑剔程度', 1]],
-    model: null,
+    model: 'assets/models/y2036-eat.glb?v=29', modelRotY: -Math.PI / 2,
     hotspots: [
-      { pos: [0, 1.1, 0.55], label: '大碗', line: '别问推荐哪家，只要没放折耳根，我都能炫完。', voice: 'assets/voice/ai/eat_2036.mp3', ai: true },
-      { pos: [-0.54, 0.9, 0.46], label: '折耳根', pre: 'recheck', line: '折耳根就应该灭绝。', voice: 'assets/voice/zheergen_2036.mp3', prop: { type: 'zheergen', at: [-0.76, 0, 0.4], ry: 0.3 } },
+      { pos: [-0.05, 1.08, 0.6], label: '大碗', line: '别问推荐哪家，只要没放折耳根，我都能炫完。', voice: 'assets/voice/ai/eat_2036.mp3', ai: true },
+      { pos: [0.36, 0.66, 0.5], label: '折耳根', pre: 'recheck', line: '折耳根就应该灭绝。', voice: 'assets/voice/zheergen_2036.mp3' },
     ],
   },
   {
@@ -242,11 +244,11 @@ export const BOXES = [
     hint: '有人一边画画，一边原地小跑。',
     dossier: '白天搞 3D 和视觉设计，晚上在跑道死磕刷圈。只要想做，就能用最笨的毅力死磕到底，前提是 KTV 别把麦递给她。',
     stats: [['执行力', 100], ['审美', 97], ['握麦资格', 0]],
-    model: null,
+    model: 'assets/models/y2036-speak.glb?v=29', modelRotY: -Math.PI / 2,
     hotspots: [
-      { pos: [-0.72, 1.5, 0], label: '水墨虾', line: '虽然当年的画纸早丢了，但齐白石的神韵永存。', voice: 'assets/voice/ai/speak_2036.mp3', ai: true },
-      { pos: [0.24, 1.04, 0.72], label: '食堂的橘子', line: '加入长跑队每天跑五六公里，没退出的原因，是因为跑完食堂会送一个橘子。', voice: 'assets/voice/orange_2036.mp3', prop: { type: 'orange', at: [0.24, 0.82, 0.72], s: 0.85 } },
-      { pos: [0.78, 1.5, 0.3], label: '抢到麦了', line: '（清唱中……）', voice: 'assets/voice/singing.mp3', post: 'ktv', prop: { type: 'mic', at: [0.78, 1.16, 0.3] } },
+      { pos: [0.64, 0.95, -0.34], front: true, label: '水墨虾', line: '虽然当年的画纸早丢了，但齐白石的神韵永存。', voice: 'assets/voice/ai/speak_2036.mp3', ai: true },
+      { pos: [0.3, 0.26, -0.08], front: true, label: '食堂的橘子', line: '加入长跑队每天跑五六公里，没退出的原因，是因为跑完食堂会送一个橘子。', voice: 'assets/voice/orange_2036.mp3' },
+      { pos: [0.17, 0.8, -0.08], front: true, label: '抢到麦了', line: '（清唱中……）', voice: 'assets/voice/singing.mp3', post: 'ktv' },
     ],
   },
   {
