@@ -178,10 +178,10 @@ export const BOXES = [
     hint: '检测到一盘韭黄炒鸡蛋，正在晃动。',
     dossier: '拒绝赛博熬夜的古老人类。每晚 23:00 准时断电，次日七八点自动开机。一盘韭黄炒鸡蛋或杏鲍菇炒肉就能续航拉满，唯独折耳根会触发系统死机。',
     stats: [['准时断电', 100], ['碳水转化', 100], ['折耳根耐受', 0]],
-    model: null,
+    model: 'assets/models/cyber-eat.glb?v=27', modelRotY: -Math.PI / 2,   // Tripo 生成；自带折耳根牌子，所以不再另摆 prop
     hotspots: [
-      { pos: [0, 1.06, 0.55], label: '炒菜盘', line: '没人觉得韭黄炒鸡蛋，和杏鲍菇炒肉，很神圣吗？', voice: 'assets/voice/ai/eat_cyber.mp3', ai: true, card: 'sleep' },
-      { pos: [-0.58, 0.9, 0.46], label: '折耳根警报', pre: 'alert', line: '折耳根就应该灭绝。', voice: 'assets/voice/zheergen_cyber.mp3', card: 'noroot', prop: { type: 'zheergen', at: [-0.8, 0, 0.4], ry: 0.3 } },
+      { pos: [-0.18, 1.04, 0.45], label: '炒菜盘', line: '没人觉得韭黄炒鸡蛋，和杏鲍菇炒肉，很神圣吗？', voice: 'assets/voice/ai/eat_cyber.mp3', ai: true, card: 'sleep' },
+      { pos: [0.63, 0.87, 0.3], label: '折耳根警报', pre: 'alert', line: '折耳根就应该灭绝。', voice: 'assets/voice/zheergen_cyber.mp3', card: 'noroot' },
     ],
   },
   {

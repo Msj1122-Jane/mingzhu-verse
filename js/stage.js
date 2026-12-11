@@ -650,6 +650,7 @@ export class Stage {
         const gltf = await this.loader.loadAsync(def.model);
         const root = new THREE.Group();
         const model = gltf.scene;
+        model.rotation.y = def.modelRotY || 0;      // 有的模型脸不朝 +Z，在 config 里填角度转正
         const bbox = new THREE.Box3().setFromObject(model);
         const size = bbox.getSize(new THREE.Vector3());
         const s = 2 / Math.max(size.y, 0.0001);
