@@ -78,11 +78,18 @@
 | 极限面板改造战士、马拉松视觉艺术家 | 橘子 | `orange_cyber.mp3`、`orange_2036.mp3` |
 | 极限面板改造战士 | 《水手》歌单 | `sailor.mp3` |
 | 未实施脑洞档案馆长（隐藏款） | 脑洞气泡 | `review.mp3` |
-| 未实施脑洞档案馆长（隐藏款） | 天气云，戳一下放晴 | 暂无配音，只有字幕 |
+| 未实施脑洞档案馆长（隐藏款） | 天气云，戳一下放晴 | `ai/cloud.mp3`（AI 复刻） |
 | 马拉松视觉艺术家 | 抢来的麦克风 | `singing.mp3`（本人清唱片段） |
 | 结尾页 | 进页面自动播，点照片重听 | `ending.mp3` |
 
 换配音：用同名文件覆盖即可。换字幕：改 `js/config.js` 里对应热区的 `line`。道具造型在 `js/eggs.js`。
+
+### AI 语音（开关、重录、调音色）
+
+- 总开关：`js/config.js` 的 `VOICE`。`ai` 管复刻的台词，`sys` 管系统播报；改成 `false` 就全部停用，只留字幕，本人录音不受影响。
+- 改台词：改 `config.js` 里的文字 → 打开 VoiceStudio → `python3 tools/voice_gen.py ai/cloud`（写要重录的名字）→ 跑 `tools/voice_fx.py` 加工。
+- 某句念得不像：在 `tools/voice_gen.py` 的 `SEED` 里给它换个数字再跑。
+- 参考录音和干声在 `voice-src/`，不会上传。
 
 ### 组员的图
 
@@ -106,7 +113,7 @@
 
 ## 改完代码看不到变化？
 
-浏览器会缓存旧文件。把 `index.html` 和 `play.html` 里所有的 `v=24` 一起换成更大的数字（比如 `v=25`），再刷新。
+浏览器会缓存旧文件。把 `index.html` 和 `play.html` 里所有的 `v=25` 一起换成更大的数字（比如 `v=26`），再刷新。
 
 改了文案，最好再跑一次 `tools/font_subset.py`（用法写在文件开头），把新用到的字收进小字体文件，打开会更快；不跑也能正常显示。
 
@@ -114,3 +121,5 @@
 
 - 字体许可证见 `fonts/OFL.txt`；three.js 为 MIT 许可；GSAP 为其标准免费许可。
 - 两首配乐由 Mureka AI 生成。
+- `assets/voice/ai/`：AI 模仿韩明珠音色念的台词，经本人同意，仅用于本课程作品，请勿拿去做别的用途。`assets/voice/sys/`：凭空设计的系统播报声，不模仿任何人。
+- 以上语音由 OmniVoice 生成（权重为 CC BY-NC，非商业用途），其中用到 Boson Higgs Audio 2 与 Meta Llama 3 的技术：Meta Llama 3 is licensed under the Meta Llama 3 Community License, Copyright © Meta Platforms, Inc. All Rights Reserved. Boson Higgs Audio 2 is licensed under the Boson Community License, Copyright © Boson AI USA, Inc. All Rights Reserved.

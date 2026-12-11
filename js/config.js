@@ -16,7 +16,7 @@
 
 /* 生成的声音总开关。ai：复刻韩明珠音色的台词；sys：系统小机器人播报。
    改成 false，对应的声音立刻全部停用（台词退回成只有字幕的气泡），她本人的录音不受影响。 */
-export const VOICE = { ai: false, sys: false };
+export const VOICE = { ai: true, sys: true };
 
 export const PERSON = {
   name: '韩明珠',
