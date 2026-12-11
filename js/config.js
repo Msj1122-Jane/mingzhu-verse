@@ -220,7 +220,7 @@ export const BOXES = [
     stats: [['上座率', 100], ['段子库存', 98], ['高冷时长', 3]],
     model: null,
     hotspots: [
-      { pos: [0.42, 1.2, 0.62], label: '麦克风', line: '小初高班主任联名认证：天生吃喜剧这碗饭。', voice: 'assets/voice/ai/listen_2036.mp3', ai: true },
+      { pos: [0.42, 1.2, 0.62], label: '麦克风', line: '小初高班主任联名认证：天生吃喜剧这碗饭。', voice: 'assets/voice/ai/listen_2036.mp3', ai: true, card: 'show' },
       { pos: [-0.32, 1.1, 0.66], label: '折扇', line: '史料记载，班主任劝谏珠去德云社，珠善之。', voice: 'assets/voice/deyun_2036.mp3', prop: { type: 'fan', at: [-0.32, 0.71, 0.64], s: 0.72, ry: 0.15 } },
     ],
   },
@@ -257,7 +257,7 @@ export const BOXES = [
     stats: [['说走就走', 100], ['手语等级', 98], ['行程规划', 2]],
     model: null,
     hotspots: [
-      { pos: [0.68, 0.86, 0.45], label: '旅行包徽章', line: '难道我看着很善良么？在维港，靠纯手语完成了跨国摄影外交。', voice: 'assets/voice/ai/ssr_2036.mp3', ai: true },
+      { pos: [0.68, 0.86, 0.45], label: '旅行包徽章', line: '难道我看着很善良么？在维港，靠纯手语完成了跨国摄影外交。', voice: 'assets/voice/ai/ssr_2036.mp3', ai: true, card: 'harbour' },
       { pos: [0, 1.02, 0.62], label: '拍一张', line: '三，二，一，茄子！', voice: 'assets/voice/ai/cheese.mp3', ai: true, post: 'snap' },
     ],
   },

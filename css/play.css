@@ -132,7 +132,8 @@ body[data-world="y2036"] .hold-fill { stroke: var(--fg); }
 #holo img { display: block; width: 100%; transform: rotateY(16deg); }
 #holo.rt { left: auto; right: calc(var(--pad) + min(400px, 34vw) + 20px); } #holo.rt img { transform: rotateY(-16deg); }
 #holo.on { visibility: visible; } #holo.on img { animation: holo .55s var(--out), flick 2.6s .55s infinite steps(1); }
-#holo.noroot { width: min(230px, 18vw); } #holo.noroot img { transform: rotate(-8deg); animation: stamp .5s var(--spring); }
+#holo.noroot, #holo.harbour { width: min(230px, 18vw); } #holo.noroot img { transform: rotate(-8deg); animation: stamp .5s var(--spring); }
+#holo.show { width: min(360px, 25vw); } #holo.show img, #holo.harbour img { transform: rotate(-5deg); filter: drop-shadow(0 8px 14px rgb(120 60 30 / .22)); animation: stamp .5s var(--spring); } #holo.harbour img { transform: rotate(6deg); }
 @keyframes holo { 0% { opacity: 0; clip-path: inset(49% 0); } 45% { opacity: 1; clip-path: inset(47% 0); } 100% { clip-path: inset(0); } }
 @keyframes flick { 0%, 91%, 95% { opacity: 1; } 93% { opacity: .72; } } @keyframes stamp { from { opacity: 0; transform: rotate(14deg) scale(2); } }
 .p-grip, .only-m { display: none; }
@@ -262,7 +263,7 @@ body.force-ssr::after { content: ""; position: fixed; right: 6px; bottom: 6px; w
   #panel { left: 0; right: 0; top: auto; bottom: 0; width: auto; height: auto; max-height: min(62vh, 520px); padding: 0 18px calc(16px + var(--sb)); border-radius: 30px 30px 0 0; box-shadow: 0 -10px 40px #0d123326; transform: translateY(100%); touch-action: none; }
   body[data-mode="inspect"] #panel { transform: translateY(calc(100% - var(--peek, 170px) - var(--sb))); transition-delay: 0s; }
   body[data-mode="inspect"] #panel.open { transform: none; }
-  #holo, #holo.rt { left: 10px; right: auto; top: calc(var(--bar) + 4px); width: 56vw; } #holo.rt { left: auto; right: 10px; } #holo.math { top: calc(var(--bar) + 92px); } #holo.noroot { width: 27vw; left: 18px; }
+  #holo, #holo.rt { left: 10px; right: auto; top: calc(var(--bar) + 4px); width: 56vw; } #holo.rt { left: auto; right: 10px; } #holo.math { top: calc(var(--bar) + 92px); } #holo.noroot { width: 27vw; left: 18px; } #holo.show { width: 46vw; } #holo.harbour { width: 29vw; }
   .p-grip { display: grid; justify-items: center; gap: 4px; width: 100%; min-height: 40px; padding: 10px 0 0; font-size: 13px; line-height: 1.4; color: #5b6390; } .p-grip i { width: 40px; height: 5px; border-radius: 9px; background: #cfd5ee; }
   .p-head { position: absolute; left: 18px; right: 18px; top: 14px; justify-content: space-between; pointer-events: none; font-size: 13px; } .p-rar { padding: 3px 12px; }
   #pCore { max-width: 9em; text-align: right; line-height: 1.4; } 

@@ -1,5 +1,5 @@
 /* 流程编排：开场 → 货架 → 选盒摇盒 → 拆盒 → 把玩 → 配对解锁 → 端盒 → 复刻 */
-import { VOICE, PERSON, SITE, WORLDS, CORES, BOXES, UGC, SYS, sysOf } from './config.js';
+import { AUDIO, VOICE, PERSON, SITE, WORLDS, CORES, BOXES, UGC, SYS, sysOf } from './config.js';
 import { Stage } from './stage.js';
 import { Sound } from './audio.js';
 import { makePoster } from './poster.js';
@@ -93,6 +93,8 @@ if (art) intro.querySelectorAll('[data-cast]').forEach((el) => {
   el.innerHTML = [ids[1], ids[2], ids[0]].map((id) => `<img src="${pic('body', id)}" alt="">`).join('');
 });
 requestAnimationFrame(() => intro.classList.add('ready'));
+// 访客还在选宇宙的时候，先把音乐和欢迎语取回来，点进去就能响
+setTimeout(() => { fetch(AUDIO.music.stage.src).then((r) => r.arrayBuffer()).catch(() => {}); [SYS.enter_cyber, SYS.enter_y2036].forEach((l) => l.src && sound.loadVoice(l.src)); }, 300);
 
 intro.querySelectorAll('[data-enter]').forEach((btn) => btn.addEventListener('click', () => enter(btn.dataset.enter)));
 
@@ -117,11 +119,16 @@ async function enter(world) {
   intro.remove();
 }
 
-/* 这个宇宙用得到的播报先取回来，播的时候不卡 */
-function warmVoices(world) {
+/* 这个宇宙用得到的播报先取回来，播的时候不卡。等音乐先下完一会儿，再一个一个取，不和按钮、音乐抢网 */
+let warmId = 0;
+async function warmVoices(world) {
+  const id = ++warmId;
+  await new Promise((r) => setTimeout(r, 4000));
   if (world === 'cyber') ['ssr', 'ban', 'zhu', 'sleep', 'noroot', 'math', 'hush'].forEach((n) => { new Image().src = `assets/img/cyber/${n}.webp`; });
-  [...Object.values(SYS), ...BOXES.filter((b) => b.world === world).flatMap((b) => [sysOf('hint', b), sysOf('open', b)])]
-    .forEach((l) => l.src && sound.loadVoice(l.src));
+  else ['show', 'harbour'].forEach((n) => { new Image().src = `assets/img/y2036/${n}.webp`; });
+  const B = BOXES.filter((b) => b.world === world);
+  const list = [...B.flatMap((b) => [sysOf('hint', b).src, b.rarity === 'SSR' ? SYS.ssr.src : sysOf('open', b).src, b.voice]), ...B.flatMap((b) => b.hotspots.map((h) => h.voice)), ...Object.values(SYS).map((l) => l.src)];
+  for (const src of new Set(list)) { if (id !== warmId) return; if (src) await sound.loadVoice(src); }
 }
 /* 在货架前站着不动半分钟，系统会催一句，最多催两次 */
 let nudgeTimer = 0, nudges = 0;
@@ -385,7 +392,7 @@ function showHolo(card, ms = 3600, right = false) {
   if (!card) { holo.className = ''; return; }
   const im = holo.firstElementChild;
   im.onload = () => { holo.className = ''; void holo.offsetWidth; holo.className = `on ${card}${right ? ' rt' : ''}`; };
-  im.src = `assets/img/cyber/${card}.webp`;
+  im.src = `assets/img/${state.world}/${card}.webp`;
   holoTimer = setTimeout(() => { holo.className = ''; }, ms);
 }
 
@@ -422,7 +429,7 @@ function say(idx, zoom = false) {
   sound.speak(h.line, h.voice, h.pre, h.post).then((r) => {
     if (!alive() || !r) return;
     const main = r.main || h.line.length * 58 + 3200;
-    showHolo(state.world === 'cyber' && h.card, r.lead + main + 900, zoom && h.pos[0] > 0.1);   // 投在人让出来的那一侧
+    showHolo(h.card, r.lead + main + 900, zoom && h.pos[0] > 0.1);   // 投在人让出来的那一侧
     const pre = r.lead && SYS[h.pre]?.text, post = r.tail && SYS[h.post]?.text;
     if (pre) type(pre, Math.max(600, r.lead - 700), 'sys');
     later(r.lead + 300, () => {
@@ -496,7 +503,7 @@ function renderReal(def) {
   const core = CORES[def.core];
   const pane = $('#pReal');
   if (pairUnlocked(def.core)) {
-    pane.innerHTML = `<div class="real">${manual(core.reality, MAN_NO[def.core])}${core.reality.voice ? `<button class="btn" id="playReal">听她自己说${core.reality.ai ? '<i class="tag">AI 复刻</i>' : ''}</button><p class="said" id="said"></p>` : ''}</div>`;
+    pane.innerHTML = `<div class="real">${manual(core.reality, MAN_NO[def.core])}${core.reality.voice ? `<button class="btn" id="playReal">${core.reality.ai ? '听听这句' : '听她自己说'}${core.reality.ai ? '<i class="tag">AI 复刻</i>' : ''}</button><p class="said" id="said"></p>` : ''}</div>`;
     pane.querySelector('#playReal')?.addEventListener('click', () => { hideBubble(); sound.speak('', core.reality.voice); pane.querySelector('#said').textContent = `“${core.reality.line}”`; });
   } else {
     const other = BOXES.find((b) => b.core === def.core && b.world !== def.world);
@@ -573,7 +580,7 @@ function openFinale() {
       <div class="mc-a"><div class="twin">${two.map((x) => `<span><img src="${FACE[x.id]}" alt="${x.name}"></span>`).join('<i></i>')}</div><b>${CORES[k].name}</b><p>${two.map((x) => x.name).join('<br>')}</p><em>点一下，看说明书</em></div>
       <div class="mc-b">${manual(CORES[k].reality, MAN_NO[k])}</div></div></div>`;
   }).join('');
-  $('#fnNote').textContent = `${VOICE.ai ? '带“AI 复刻”标注的台词，经韩明珠本人同意，由 AI 模仿她的声音念出；其余台词是她本人录的。' : ''}${VOICE.sys ? '系统播报是 AI 声音。' : ''}赛博纪元的城市和弹窗画面由组员用 AI 生成后修改。`;
+  $('#fnNote').textContent = `${VOICE.ai ? '带“AI 复刻”标注的台词，经韩明珠本人同意，由 AI 模仿她的声音念出；其余台词是她本人录的。' : ''}${VOICE.sys ? '系统播报是 AI 声音。' : ''}${VOICE.ai || VOICE.sys ? 'AI 语音由 OmniVoice 生成，其中用到 Boson Higgs Audio 2 和 Meta Llama 3 的技术，仅作非商业用途。' : ''}赛博纪元的城市和两个宇宙的弹窗画面，由组员用 AI 生成后修改。`;
   $('#fnClose').textContent = PERSON.closing;
   const qr = $('#fnQr');
   qr.innerHTML = '';
