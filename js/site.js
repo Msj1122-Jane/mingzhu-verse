@@ -3,7 +3,7 @@
    角色文案全部来自 config.js，改那里两页同步。 */
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { BOXES, CORES, WORLDS, SITE } from './config.js';
+import { BOXES, CORES, WORLDS, SITE, PERSON } from './config.js';
 import { buildFigure, setFigureAccent } from './figure.js';
 import { fontsReady } from './fonts.js';
 import { Sound } from './audio.js';
@@ -112,10 +112,10 @@ function initHero() {
   whileVisible(canvas, (v) => { live = v; });
   addEventListener('pointermove', (e) => { px = e.clientX / innerWidth - 0.5; }, { passive: true });
 
-  $('#shuffle').addEventListener('click', () => {
-    if (busy) return;
+  const stageOf = (next) => {
+    if (busy || !next || next === lead) return;
     busy = true;
-    const next = cast[(regs.indexOf(lead.def) + 1) % regs.length];
+    hush();
     const prev = lead, s = next.slot;
     next.slot = -1; prev.slot = s; lead = next;
     const move = (f, [x, z], ry) => {
@@ -126,13 +126,33 @@ function initHero() {
     move(prev, SLOTS[s], -SLOTS[s][0] * 0.09);
     move(next, HERO, 0);
     props(prev, false); gsap.delayedCall(D(0.35), () => props(next, true));
-    name.textContent = `${next.def.name} · #${no(next.def)}`;
+    name.textContent = isSSR(next.def) ? '隐藏款 · ？？？' : `${next.def.name} · #${no(next.def)}`;
     gsap.delayedCall(D(0.7), () => { busy = false; });
+  };
+  $('#shuffle').addEventListener('click', () => stageOf(cast[(regs.indexOf(lead.def) + 1) % regs.length]));
+  toStage = (id) => stageOf(cast.find((f) => f.def.id === id) || cast.find((f) => isSSR(f.def)));
+
+  /* 身上的声波点：点一下，听她说这一款的台词 */
+  const dot = $('#vdot'), say = $('#vsay');
+  const lines = (d) => (isSSR(d) ? [] : d.hotspots.filter((h) => h.voice));
+  let turn = 0, sayT = 0;
+  const hush = () => { clearTimeout(sayT); say.hidden = true; snd.stopVoice(); turn = 0; };
+  dot.addEventListener('click', async () => {
+    const list = lines(lead.def), h = list[turn++ % list.length], who = lead;
+    if (!h) return;
+    snd.unlock();
+    say.textContent = h.line; say.hidden = false;
+    clearTimeout(sayT); sayT = setTimeout(() => { say.hidden = true; }, 9000);
+    const r = await snd.speak(h.line, h.voice);
+    if (r && who === lead) { clearTimeout(sayT); sayT = setTimeout(() => { say.hidden = true; }, r.lead + r.main + 900); }
   });
 
   const v = new THREE.Vector3();
   return (t, dt) => {
     if (!live) return;
+    const h0 = lines(lead.def)[0];
+    dot.hidden = busy || !h0;
+    if (h0) { v.set(0.5, 0.62, 0.3).applyMatrix4(lead.root.matrixWorld).project(cam); dot.style.transform = `translate(${clamp((v.x * 0.5 + 0.5) * W, 30, W - 30)}px, ${(0.5 - v.y * 0.5) * H}px)`; }
     cast.forEach((f, i) => { f.tick(t + i * 1.7, dt); f.root.scale.y = 1 + beat * 0.035; });
     if (!busy) lead.root.rotation.y += (px * 0.9 - lead.root.rotation.y) * 0.07;
     r.render(scene, cam);
@@ -186,6 +206,7 @@ function initViewer() {
 
   function select(def) {
     if (cur?.def === def) return;
+    picked = def;
     const ssr = isSSR(def), hue = HUE[def.core];
     if (cur) { rig.remove(cur.root); freeFigure(cur); }
     cur = makeFigure(def);
@@ -285,44 +306,70 @@ function initTiles(viewer) {
   viewer.select(BOXES[0]);
 }
 
+$('#toStage').addEventListener('click', () => {
+  scrollTo({ top: 0, behavior: REDUCE ? 'auto' : 'smooth' });
+  setTimeout(() => toStage(picked.id), REDUCE ? 0 : 450);
+});
+
 /* ---------- 02 核心标注 ---------- */
 const CORE_TXT = { listen: '前 3 分钟高冷，预热完就停不下来。', eat: '23:00 准时断电。万事好商量，除了折耳根。', speak: '跳远 1.2 米，体育满分。全靠橘子撑着。', ssr: '拆到隐藏款才解锁。' };
 const CO_POS = { ssr: ['l', 0.07], speak: ['l', 0.56], listen: ['r', 0.16], eat: ['r', 0.62] };
 function initCores(pts) {
   const box = $('#callouts'), svg = $('#lead'), scr = $('#scr'), fig = $('#scrFig');
   const cards = ['listen', 'eat', 'speak', 'ssr'].map((k) => {
-    const el = document.createElement('div');
-    el.className = 'co'; el.style.setProperty('--cc', HUE[k]);
+    const el = document.createElement('button');
+    el.type = 'button'; el.className = 'co'; el.dataset.k = k; el.style.setProperty('--cc', HUE[k]);
     el.innerHTML = `<small>${CORES[k].index}</small><b>${k === 'ssr' ? '已加密' : CORES[k].name}</b><p>${CORE_TXT[k]}</p>`;
     box.append(el);
     return { k, el };
   });
+  // 点卡片或她身上的圆点，右边换成这颗核心的说明
+  let on = 'listen';
+  const pick = (k) => {
+    on = k;
+    const c = CORES[k], pair = BOXES.filter((b) => b.core === k);
+    cards.forEach((x) => x.el.setAttribute('aria-pressed', String(x.k === k)));
+    $$('g', svg).forEach((g) => g.classList.toggle('on', g.dataset.k === k));
+    $('#coNow').style.setProperty('--cc', HUE[k]);
+    $('#coNow').innerHTML = k === 'ssr' ? `<h3>已加密</h3><p>${c.reality.spec}</p><p class="q">只有拆到隐藏款，才知道她叫什么。</p>`
+      : `<h3>${c.name}</h3><p>${c.reality.spec}</p><p class="q">${WORLDS.cyber.name}：${pair[0].name}<br>2036：${pair[1].name}</p>`;
+  };
+  box.addEventListener('click', (e) => { const b = e.target.closest('.co'); if (b) pick(b.dataset.k); });
+  svg.addEventListener('click', (e) => { const g = e.target.closest('g'); if (g) pick(g.dataset.k); });
   const draw = () => {
     const s = scr.getBoundingClientRect(), f = fig.getBoundingClientRect(), phone = innerWidth <= 820;
     svg.innerHTML = cards.map(({ k, el }) => {
       const p = pts[k]; if (!p) return '';
       const x = f.left - s.left + p[0] * f.width, y = f.top - s.top + p[1] * f.height;
       el.style.cssText = `--cc:${HUE[k]}`;
-      const dot = `<circle cx="${x}" cy="${y}" r="7"/>`;
-      if (phone) return `<g style="--cc:${HUE[k]}">${dot}</g>`;
+      const dot = `<circle class="hit" cx="${x}" cy="${y}" r="26"/><circle cx="${x}" cy="${y}" r="8"/>`;
+      if (phone) return `<g data-k="${k}" style="--cc:${HUE[k]}">${dot}</g>`;
       const [side, top] = CO_POS[k];
       el.style[side === 'l' ? 'left' : 'right'] = '3%'; el.style.top = `${top * 100}%`;
       const c = el.getBoundingClientRect();
       const ex = (side === 'l' ? c.right : c.left) - s.left, ey = c.top - s.top + 30;
       const mx = ex + (x - ex) * 0.35;
-      return `<g style="--cc:${HUE[k]}"><path d="M${ex} ${ey}H${mx}L${x} ${y}"/>${dot}</g>`;
+      return `<g data-k="${k}" style="--cc:${HUE[k]}"><path d="M${ex} ${ey}H${mx}L${x} ${y}"/>${dot}</g>`;
     }).join('');
+    pick(on);
   };
   new ResizeObserver(draw).observe(scr); draw();
 }
 
 /* ---------- 03 宇宙档案 ---------- */
+/* 第三本的几格：都是她自己讲过、别处已经用到的真事，这里只换个讲法 */
+const FILM = [
+  ['熄灯以后', '初中，悄悄吐槽学校，宿管推门进来。停宿 30 天。'],
+  ['跑完的橘子', '每天五六公里。没退队，因为食堂会送一个橘子。'],
+  ['一张丢了的虾', '画过一只很像齐白石的小虾，画纸后来找不到了。'],
+  ['维港，手语', '和两个韩国小姐姐互拍照片，英语都很塑料，全靠比划。'],
+];
 function initBook(img) {
   const cover = $('#cover'), page = $('#page');
   const books = [
     { w: WORLDS.cyber, img: 'cyber-listen', bk: '#35c4f5', bt: '#0d1233' },
     { w: WORLDS.y2036, img: 'y2036-listen', bk: '#ffbf4d', bt: '#0d1233' },
-    { film: true, img: 'y2036-eat', bk: '#c9b891', bt: '#0d1233', w: { series: '03', name: '旧日胶片', code: '筹备中', headline: '还没冲洗出来的她', tagline: '同样的四颗核心，换进一卷老胶片里。筹备中。' } },
+    { film: true, img: 'y2036-eat', bk: '#c9b891', bt: '#0d1233', w: { series: '03', name: '旧日胶片', code: '筹备中', headline: '还没冲洗出来的她', tagline: '没有超能力，只有真实发生过的小事。先放几格出来。' } },
   ];
   let i = 0, busy = false;
   const fill = () => {
@@ -330,7 +377,7 @@ function initBook(img) {
     cover.className = `cover${b.film ? ' film' : ''}`;
     cover.style.setProperty('--bk', b.bk); cover.style.setProperty('--bt', b.bt);
     cover.innerHTML = `${img[b.img] ? `<img src="${img[b.img]}" alt="">` : ''}<span class="t">${w.name}</span><span class="s"><span>第 ${Number(w.series)} 季</span><span>${w.code}</span></span>`;
-    const rows = b.film ? ['listen', 'eat', 'speak', 'ssr'].map((k) => `<li><span>${CORES[k].index}</span>待定<em>${k === 'ssr' ? '隐藏款' : CORES[k].name}</em></li>`)
+    const rows = b.film ? FILM.map(([t, s], n) => `<li class="fr"><span>${String(n + 1).padStart(2, '0')}</span><div><b>${t}</b>${s}</div></li>`)
       : BOXES.filter((d) => d.world === w.id).map((d) => `<li><span>${no(d)}</span>${isSSR(d) ? '？？？' : d.name}<em>${isSSR(d) ? '隐藏款' : CORES[d.core].name}</em></li>`);
     page.innerHTML = `<h3>${w.headline}</h3><p>${w.tagline}</p><ol>${rows.join('')}</ol>`;
     $('#pgN').textContent = `${i + 1} / ${books.length}`;
@@ -366,6 +413,7 @@ function initBoard() {
 let beat = 0;
 const snd = new Sound();
 const AU = { sfx: false, music: false };
+let picked = BOXES[0], toStage = () => {};
 function setMusic(on) {
   if (on) snd.unlock();
   AU.music = on;
@@ -375,8 +423,34 @@ function setMusic(on) {
     if (b.classList.contains('btn')) b.firstElementChild.textContent = on ? '关声音' : '开声音';
   });
 }
+let asked = false, noteT = 0;
+function note(text) { const n = $('#note'); n.textContent = text; n.classList.add('on'); clearTimeout(noteT); noteT = setTimeout(() => n.classList.remove('on'), 2000); }
+
+/* 说明书试读：四页里放出三页，隐藏款那页留给拆到的人 */
+function initManual() {
+  const dlg = $('#man'), tabs = $('#manTabs');
+  tabs.innerHTML = Object.entries(CORES).map(([k, c]) => `<button type="button" data-k="${k}">${k === 'ssr' ? '已加密' : c.name}</button>`).join('');
+  const show = (k) => {
+    const r = CORES[k].reality, lock = k === 'ssr';
+    $$('button', tabs).forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.k === k)));
+    $('#manBody').innerHTML = [['规格', r.spec], ['适用', r.use], ['注意', r.warn]].map(([t, d]) => `<div><dt>${t}</dt><dd>${lock ? '<i>拆到隐藏款后可见</i>' : d}</dd></div>`).join('');
+  };
+  tabs.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) show(b.dataset.k); });
+  $('#manBtn').addEventListener('click', () => { const k = $('.co[aria-pressed="true"]')?.dataset.k; show(k || 'listen'); dlg.showModal(); });
+  $('.man-x').addEventListener('click', () => dlg.close());
+  dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
+}
 function initUi() {
-  $$('[data-music]').forEach((b) => b.addEventListener('click', () => setMusic(!AU.music)));
+  $$('[data-music]').forEach((b) => b.addEventListener('click', () => { asked = true; setMusic(!AU.music); if (AU.music) note('声音已打开，标题会跟着节拍动'); }));
+  // 第一次真的动手玩，就顺手把声音打开；自己关掉以后不再自作主张
+  $$('#shuffle,#vdot,#endSay,[data-move],.hero-btns .amber').forEach((b) => b.addEventListener('click', () => { if (asked || AU.music) return; asked = true; setMusic(true); note('声音已打开，标题会跟着节拍动'); }));
+  $('#endSay').addEventListener('click', async (e) => {
+    const b = e.currentTarget, s = $('span', b);
+    snd.unlock(); b.classList.add('on');
+    const r = await snd.speak('以后的事我们以后再聊，明珠周刊祝您周末愉快。', PERSON.voice);
+    setTimeout(() => { b.classList.remove('on'); s.textContent = '再听一遍'; }, r ? r.main : 0);
+  });
+  initManual();
   $('#sfxBtn').addEventListener('click', (e) => {
     AU.sfx = !AU.sfx;
     if (AU.sfx) snd.unlock();

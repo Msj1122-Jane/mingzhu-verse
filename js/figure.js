@@ -10,7 +10,7 @@ let ACCENT = 0xd4ff3f;
 export function setFigureAccent(hex) { ACCENT = hex; }
 const accentRGBA = (a) => { const c = new THREE.Color(ACCENT); return `rgba(${Math.round(c.r * 255)},${Math.round(c.g * 255)},${Math.round(c.b * 255)},${a})`; };
 
-function materialKit(world) {
+export function materialKit(world) {
   if (world === 'cyber') {
     // 亮色软胶：颜色干净，反光收着
     const pvc = (color, rough = 0.32) => new THREE.MeshPhysicalMaterial({
@@ -79,7 +79,7 @@ const POSES = {
 };
 
 /* ---------- 小工具 ---------- */
-const mesh = (geo, mat, x = 0, y = 0, z = 0) => {
+export const mesh = (geo, mat, x = 0, y = 0, z = 0) => {
   const m = new THREE.Mesh(geo, mat);
   m.position.set(x, y, z);
   m.castShadow = true;
@@ -104,8 +104,9 @@ export function canvasTexture(w, h, draw) {
 }
 
 /* ---------- 素体 ---------- */
-function buildBody(id, M) {
-  const pose = POSES[id];
+/* 韩明珠的长相。“测测我”会传入另一套，捏出访客自己的小人 */
+const MINGZHU = { hair: 'low', fringe: 'full', glasses: 'silver' };
+export function buildBody(pose, M, look = MINGZHU) {
   const g = new THREE.Group();
   g.name = 'body';
 
@@ -158,36 +159,7 @@ function buildBody(id, M) {
   skull.scale.set(1.06, 0.96, 1);
   head.add(skull);
 
-  // 头发：顶部发帽 + 后脑 + 两侧鬓发 + 低马尾
-  const cap = mesh(new THREE.SphereGeometry(0.43, 48, 24, 0, TAU, 0, Math.PI * 0.36), M.hair, 0, 0.012, 0);
-  cap.scale.set(1.06, 0.98, 1.02);
-  head.add(cap);
-  const back = mesh(new THREE.SphereGeometry(0.432, 48, 24, Math.PI, Math.PI, 0, Math.PI * 0.78), M.hair, 0, 0.0, -0.01);
-  back.scale.set(1.06, 0.97, 1.03);
-  head.add(back);
-  // 两侧补齐到鬓角：从正面看不到头皮，也没有细边
-  for (const a of [Math.PI - 0.62, -0.3]) {
-    const side = mesh(new THREE.SphereGeometry(0.434, 24, 20, a, 0.92, 0, Math.PI * 0.6), M.hair, 0, 0.006, 0);
-    side.scale.set(1.06, 0.98, 1.02);
-    head.add(side);
-  }
-  for (const s of [-1, 1]) {
-    const lock = mesh(new THREE.CapsuleGeometry(0.055, 0.22, 6, 12), M.hair, s * 0.39, -0.08, 0.06);
-    lock.rotation.z = s * 0.12;
-    head.add(lock);
-  }
-  // 刘海：一整片贴合额头的发帘，边缘干净
-  const fringe = mesh(new THREE.SphereGeometry(0.438, 64, 12, Math.PI / 2 - 1.0, 2.0, Math.PI * 0.2, Math.PI * 0.24), M.hair, 0, 0.012, 0.004);
-  fringe.scale.set(1.06, 0.98, 1.02);
-  head.add(fringe);
-  const tie = sph(0.055, M.cloth2, 0, -0.27, -0.33, 16);
-  head.add(tie);
-  const tail = mesh(new THREE.CapsuleGeometry(0.085, 0.26, 6, 16), M.hair, 0, -0.45, -0.39);
-  tail.rotation.x = 0.28;
-  head.add(tail);
-  const tip = sph(0.07, M.hair, 0, -0.62, -0.45, 16);
-  tip.scale.set(0.9, 1.3, 0.9);
-  head.add(tip);
+  buildHair(head, M, look);
 
   // 脸：眼睛、高光、腮红、嘴
   for (const s of [-1, 1]) {
@@ -210,27 +182,86 @@ function buildBody(id, M) {
   mouth.rotation.z = Math.PI;
   head.add(mouth);
 
-  // 银框方形眼镜（所有宇宙都不变的识别点）
+  buildGlasses(head, M, look.glasses);
+
+  return { group: g, head, arms, pose };
+}
+
+/* 头发。low 是她的低马尾；其余给访客用：short 短发 / bob 齐耳 / long 披肩 / tail 高马尾 / bun 丸子头 / curly 卷发 */
+function buildHair(head, M, { hair, fringe }) {
+  const shell = (phi, len, t0, t1, rr = 0.434) => { const m = mesh(new THREE.SphereGeometry(rr, 48, 24, phi, len, t0, t1), M.hair, 0, 0.008, 0); m.scale.set(1.06, 0.98, 1.02); head.add(m); return m; };
+  const roll = (rr, len, x, y, z, rx = 0, rz = 0) => { const m = mesh(new THREE.CapsuleGeometry(rr, len, 8, 18), M.hair, x, y, z); m.rotation.set(rx, 0, rz); head.add(m); return m; };
+  const ball = (rr, x, y, z, mt = M.hair) => { const m = sph(rr, mt, x, y, z, 20); head.add(m); return m; };
+  // 发帽 + 后脑 + 两侧补到鬓角：正面看不到头皮
+  const drop = { short: 0.6, bob: 0.82, long: 0.82 }[hair] ?? 0.78;
+  const side = { short: 0.5, bob: 0.72, long: 0.72, tail: 0.54, bun: 0.54 }[hair] ?? 0.6;
+  const cap = mesh(new THREE.SphereGeometry(0.43, 48, 24, 0, TAU, 0, Math.PI * 0.36), M.hair, 0, 0.012, 0);
+  cap.scale.set(1.06, 0.98, 1.02); head.add(cap);
+  const back = mesh(new THREE.SphereGeometry(0.432, 48, 24, Math.PI, Math.PI, 0, Math.PI * drop), M.hair, 0, 0, -0.01);
+  back.scale.set(1.06, 0.97, 1.03); head.add(back);
+  for (const a of [Math.PI - 0.62, -0.3]) shell(a, 0.92, 0, Math.PI * side).position.y = 0.006;
+  // 刘海：一整片贴合额头，边缘干净
+  if (fringe === 'full') { const f = shell(Math.PI / 2 - 1.0, 2.0, Math.PI * 0.2, Math.PI * 0.24, 0.438); f.position.set(0, 0.012, 0.004); }
+  else if (fringe === 'side') { const f = shell(Math.PI / 2 - 0.98, 1.96, Math.PI * 0.16, Math.PI * 0.21, 0.442); f.position.set(0.012, 0.03, 0.004); f.rotation.z = -0.24; }
+
+  if (hair === 'low') {
+    for (const s of [-1, 1]) roll(0.055, 0.22, s * 0.39, -0.08, 0.06, 0, s * 0.12);
+    ball(0.055, 0, -0.27, -0.33, M.cloth2);
+    roll(0.085, 0.26, 0, -0.45, -0.39, 0.28);
+    ball(0.07, 0, -0.62, -0.45).scale.set(0.9, 1.3, 0.9);
+  } else if (hair === 'short') {
+    // 头顶几撮往上翘的短发
+    [[-0.17, 0.37, 0.06, 0.95, 0.12], [0.0, 0.42, 0.05, 1.15, 0.14], [0.16, 0.39, 0.04, 1.35, 0.13], [0.06, 0.4, -0.14, 1.1, 0.15]].forEach(([x, y, z, rz, r]) => { const m = mesh(new THREE.ConeGeometry(r, 0.3, 24, 6), M.hair, x, y, z); m.rotation.z = rz - 1.5; m.scale.z = 1.25; const p = m.geometry.attributes.position; for (let i = 0; i < p.count; i++) { const k = (p.getY(i) + 0.15) / 0.3; p.setX(i, p.getX(i) + k * k * 0.13); } m.geometry.computeVertexNormals(); head.add(m); });
+    for (const s of [-1, 1]) roll(0.035, 0.08, s * 0.405, -0.03, 0.08);
+  } else if (hair === 'bob') {
+    for (const s of [-1, 1]) { const m = roll(0.1, 0.26, s * 0.4, -0.16, -0.02, 0, s * 0.08); m.scale.z = 1.7; }
+    const m = roll(0.1, 0.46, 0, -0.27, -0.27, 0, Math.PI / 2); m.scale.z = 1.4;
+  } else if (hair === 'long') {
+    for (const s of [-1, 1]) { const m = roll(0.095, 0.6, s * 0.4, -0.34, -0.02, 0, s * 0.05); m.scale.z = 1.5; }
+    const m = roll(0.27, 0.46, 0, -0.42, -0.27, 0.04); m.scale.z = 0.5;
+  } else if (hair === 'tail') {
+    for (const s of [-1, 1]) roll(0.035, 0.12, s * 0.41, -0.05, 0.1, 0, s * 0.08);
+    ball(0.07, 0.17, 0.36, -0.22, M.cloth2);
+    roll(0.11, 0.16, 0.31, 0.38, -0.27, 0, 1.0);
+    roll(0.1, 0.34, 0.5, 0.13, -0.28, 0, 0.22);
+    ball(0.075, 0.55, -0.12, -0.27).scale.set(0.9, 1.5, 0.9);
+  } else if (hair === 'bun') {
+    for (const s of [-1, 1]) roll(0.035, 0.12, s * 0.41, -0.05, 0.1, 0, s * 0.08);
+    ball(0.17, 0, 0.5, -0.06);
+    const t = mesh(new THREE.TorusGeometry(0.1, 0.03, 10, 28), M.cloth2, 0, 0.4, -0.04); t.rotation.x = Math.PI / 2; head.add(t);
+  } else if (hair === 'curly') {
+    for (let i = 0; i < 64; i++) {                // 在头上均匀撒一圈小卷，让开脸
+      const y = 1 - (i / 63) * 1.5, rr = Math.sqrt(Math.max(0, 1 - y * y)), a = i * 2.39996, x = Math.cos(a) * rr, z = Math.sin(a) * rr;
+      if (z > 0.15 && y < 0.5) continue;
+      ball(0.115 + (i % 3) * 0.012, x * 0.43, y * 0.4 + 0.02, z * 0.41);
+    }
+  }
+}
+
+/* 眼镜：silver 银框方形（她在所有宇宙都不变的识别点）/ black 黑框方形 / round 圆框 / none 不戴 */
+function buildGlasses(head, M, kind) {
+  if (!kind || kind === 'none') return;
   const glasses = new THREE.Group();
   glasses.position.set(0, -0.03, 0.415);
-  const t = 0.016;
+  const t = kind === 'black' ? 0.022 : 0.016, F = kind === 'black' ? new THREE.MeshStandardMaterial({ color: 0x1b1c24, roughness: 0.4 }) : M.metal;
   for (const s of [-1, 1]) {
     const cx = s * 0.135, w = 0.2, h = 0.15;
-    glasses.add(box(w, t, t, M.metal, cx, h / 2, 0));
-    glasses.add(box(w, t, t, M.metal, cx, -h / 2, 0));
-    glasses.add(box(t, h + t, t, M.metal, cx - w / 2, 0, 0));
-    glasses.add(box(t, h + t, t, M.metal, cx + w / 2, 0, 0));
-    const lens = mesh(new THREE.PlaneGeometry(w, h), M.lens, cx, 0, -0.002);
+    if (kind === 'round') glasses.add(mesh(new THREE.TorusGeometry(0.096, 0.0085, 10, 40), F, cx, 0, 0));
+    else {
+      glasses.add(box(w, t, t, F, cx, h / 2, 0));
+      glasses.add(box(w, t, t, F, cx, -h / 2, 0));
+      glasses.add(box(t, h + t, t, F, cx - w / 2, 0, 0));
+      glasses.add(box(t, h + t, t, F, cx + w / 2, 0, 0));
+    }
+    const lens = mesh(kind === 'round' ? new THREE.CircleGeometry(0.094, 32) : new THREE.PlaneGeometry(w, h), M.lens, cx, 0, -0.002);
     lens.castShadow = false;
     glasses.add(lens);
-    const temple = box(t, t, 0.36, M.metal, s * 0.236, 0.05, -0.18);
+    const temple = box(t, t, 0.36, F, s * 0.236, 0.05, -0.18);
     temple.rotation.y = s * 0.12;
     glasses.add(temple);
   }
-  glasses.add(box(0.07, t, t, M.metal, 0, 0.03, 0));
+  glasses.add(box(0.07, t, t, F, 0, 0.03, 0));
   head.add(glasses);
-
-  return { group: g, head, arms, pose };
 }
 
 /* ---------- 道具 ---------- */
@@ -582,7 +613,7 @@ export function buildFigure(boxDef) {
   root.name = `figure-${id}`;
   const ticks = [];
   const anchors = {};
-  const body = buildBody(id, M);
+  const body = buildBody(POSES[id], M);
   root.add(body.group);
   root.add(buildProps(id, M, body, ticks, anchors));
 

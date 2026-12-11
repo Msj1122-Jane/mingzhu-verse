@@ -269,10 +269,10 @@ if (!VOICE.ai) [...BOXES.flatMap((b) => b.hotspots), ...Object.values(CORES).map
 export const UGC = {
   frame: { cyber: null, y2036: null },   // 可选：1080×1920 透明包装框 PNG，留空则用代码绘制
   tags: [
-    { label: '23 点准时断电', core: 'eat' }, { label: '折耳根一生黑', core: 'eat' },
-    { label: '食堂橘子驱动', core: 'speak' }, { label: '熄灯话痨选手', core: 'listen' },
-    { label: '把数学踢出高考', core: 'ssr' }, { label: '一秒多云转晴', core: 'ssr' },
-    { label: '维港手语十级', core: 'listen' }, { label: 'KTV 音准刺客', core: 'speak' },
+    { label: '23 点准时断电', core: 'eat', trait: 'sleep' }, { label: '折耳根一生黑', core: 'eat', trait: 'root' },
+    { label: '食堂橘子驱动', core: 'speak', trait: 'orange' }, { label: '熄灯话痨选手', core: 'listen', trait: 'talk' },
+    { label: '把数学踢出高考', core: 'ssr', trait: 'math' }, { label: '一秒多云转晴', core: 'ssr', trait: 'weather' },
+    { label: '维港手语十级', core: 'listen', trait: 'travel' }, { label: 'KTV 音准刺客', core: 'speak', trait: 'sing' },
   ],
   jobs: {
     listen: { cyber: '星际喜剧外交官', y2036: '爆满脱口秀主理人' },

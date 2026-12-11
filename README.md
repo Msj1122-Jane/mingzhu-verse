@@ -113,7 +113,7 @@
 
 ## 改完代码看不到变化？
 
-浏览器会缓存旧文件。把 `index.html` 和 `play.html` 里所有的 `v=25` 一起换成更大的数字（比如 `v=26`），再刷新。
+浏览器会缓存旧文件。把 `index.html` 和 `play.html` 里所有的 `v=26` 一起换成更大的数字（比如 `v=27`），再刷新。
 
 改了文案，最好再跑一次 `tools/font_subset.py`（用法写在文件开头），把新用到的字收进小字体文件，打开会更快；不跑也能正常显示。
 
@@ -123,3 +123,18 @@
 - 两首配乐由 Mureka AI 生成。
 - `assets/voice/ai/`：AI 模仿韩明珠音色念的台词，经本人同意，仅用于本课程作品，请勿拿去做别的用途。`assets/voice/sys/`：凭空设计的系统播报声，不模仿任何人。
 - 以上语音由 OmniVoice 生成（权重为 CC BY-NC，非商业用途），其中用到 Boson Higgs Audio 2 与 Meta Llama 3 的技术：Meta Llama 3 is licensed under the Meta Llama 3 Community License, Copyright © Meta Platforms, Inc. All Rights Reserved. Boson Higgs Audio 2 is licensed under the Boson Community License, Copyright © Boson AI USA, Inc. All Rights Reserved.
+
+## 按照片捏小人
+
+“测测我”里传的照片只在访客自己的浏览器里处理，不上传、不保存。`js/face.js` 读肤色、发色、发型、眼镜和衣服颜色，`js/avatar.js` 把它们和标签、一句话描述捏成 3D 小人。识别用的是 [face-api](https://github.com/vladmandic/face-api)（MIT，`js/vendor/face-api/`）和 `assets/face/` 里两个小模型，选了照片才下载。
+
+## 讲台上用的快捷键
+
+| 操作 | 作用 |
+|---|---|
+| `Shift+S` 或 `H`；手机连点三下左上角标志 | 下一盒必出隐藏款，右下角亮一个小点 |
+| `1` / `2` | 切换宇宙 |
+| `空格` | 直接拆开选中的盒子 |
+| `P` | 打开结尾页 |
+| `F` | 全屏 |
+| `Shift+R` | 清空图鉴 |

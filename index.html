@@ -6,43 +6,43 @@
 <title>明珠宇宙 · 人格盲盒发布</title>
 <meta name="description" content="明珠宇宙：把一个人做成一套人格盲盒。两个宇宙，八款手办，两款隐藏。">
 <meta name="theme-color" content="#0a0f2c">
-<link rel="stylesheet" href="./fonts/round.css?v=25">
-<link rel="stylesheet" href="./css/site.css?v=25">
-<!-- 改了 js 或 css 之后，把 v=25 往上加，手机和电脑就不会用旧缓存 -->
+<link rel="stylesheet" href="./fonts/round.css?v=26">
+<link rel="stylesheet" href="./css/site.css?v=26">
+<!-- 改了 js 或 css 之后，把 v=26 往上加，手机和电脑就不会用旧缓存 -->
 <script type="importmap">
 {
  "imports": {
   "three": "./js/vendor/three.module.js",
   "three/addons/": "./js/vendor/addons/",
-  "./js/config.js": "./js/config.js?v=25",
-  "./js/figure.js": "./js/figure.js?v=25",
-  "./js/fonts.js": "./js/fonts.js?v=25",
-  "./js/portraits.js": "./js/portraits.js?v=25",
-  "./js/stage.js": "./js/stage.js?v=25",
-  "./js/audio.js": "./js/audio.js?v=25",
-  "./js/eggs.js": "./js/eggs.js?v=25",
-  "./js/poster.js": "./js/poster.js?v=25",
-  "./js/util.js": "./js/util.js?v=25"
+  "./js/config.js": "./js/config.js?v=26",
+  "./js/figure.js": "./js/figure.js?v=26",
+  "./js/fonts.js": "./js/fonts.js?v=26",
+  "./js/portraits.js": "./js/portraits.js?v=26",
+  "./js/stage.js": "./js/stage.js?v=26",
+  "./js/audio.js": "./js/audio.js?v=26",
+  "./js/eggs.js": "./js/eggs.js?v=26",
+  "./js/poster.js": "./js/poster.js?v=26",
+  "./js/util.js": "./js/util.js?v=26"
  }
 }
 </script>
-<link rel="modulepreload" href="./js/site.js?v=25">
-<link rel="modulepreload" href="./js/config.js?v=25">
-<link rel="modulepreload" href="./js/figure.js?v=25">
-<link rel="modulepreload" href="./js/fonts.js?v=25">
-<link rel="modulepreload" href="./js/audio.js?v=25">
-<link rel="modulepreload" href="./js/util.js?v=25">
+<link rel="modulepreload" href="./js/site.js?v=26">
+<link rel="modulepreload" href="./js/config.js?v=26">
+<link rel="modulepreload" href="./js/figure.js?v=26">
+<link rel="modulepreload" href="./js/fonts.js?v=26">
+<link rel="modulepreload" href="./js/audio.js?v=26">
+<link rel="modulepreload" href="./js/util.js?v=26">
 <link rel="modulepreload" href="./js/vendor/three.module.js">
 <link rel="modulepreload" href="./js/vendor/addons/environments/RoomEnvironment.js">
 <link rel="preload" href="./fonts/round/site-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="./fonts/round/site-600.woff2" as="font" type="font/woff2" crossorigin>
 <script defer src="./js/vendor/gsap/gsap.min.js"></script>
-<script type="module" src="./js/site.js?v=25"></script>
+<script type="module" src="./js/site.js?v=26"></script>
 </head>
 <body>
 
 <div class="promo" id="promo">
-  <a class="promo-in" href="./play.html?v=25#ugc">
+  <a class="promo-in" href="./play.html?v=26#ugc">
     <span>新玩法</span><b>测测你的出厂配置</b><span class="chip dark">第二季已上架</span>
   </a>
   <button class="promo-x" id="promoX" type="button" aria-label="关闭上新条">×</button>
@@ -57,7 +57,7 @@
     <a href="#lineup">阵容</a><a href="#cores">核心</a><a href="#archive">宇宙档案</a><a href="#play">拆盒</a><a href="#made">共创</a>
   </nav>
   <div class="hdr-r">
-    <a class="box-btn hide-m" href="./play.html?v=25">拆盒入口</a>
+    <a class="box-btn hide-m" href="./play.html?v=26">拆盒入口</a>
     <button class="box-btn" id="sfxBtn" type="button" aria-pressed="false">音效 <b>关</b></button>
     <button class="box-btn menu" id="menuBtn" type="button" aria-expanded="false" aria-controls="nav">菜单</button>
   </div>
@@ -69,6 +69,8 @@
     <div class="stage" id="stage">
       <canvas id="heroGl" role="img" aria-label="明珠宇宙的手办站成一排，主角站在最前面"></canvas>
       <div class="p1" id="p1"><span id="p1name">星际喜剧外交官 · #01</span></div>
+      <button class="vdot" id="vdot" type="button" aria-label="听她说一句"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 10v4M9.5 6.5v11M14.5 8.5v7M19 10.5v3"/></svg></button>
+      <p class="vsay" id="vsay" aria-live="polite" hidden></p>
       <button class="shuffle" id="shuffle" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4l10 10h4M3 17h4l3-3M14 10l3-3h4M18 4l3 3-3 3M18 14l3 3-3 3"/></svg>换一个她</button>
     </div>
 
@@ -80,8 +82,8 @@
       </h1>
       <p class="hero-lead">出厂配置：低马尾 + 银框方眼镜。外表慢热高冷，内核是每天靠食堂橘子续航的抽象派玩家。</p>
       <div class="hero-btns">
-        <a class="btn amber" href="./play.html?v=25"><span>拆开一只韩明珠</span><i>→</i></a>
-        <a class="btn blue" href="./play.html?v=25#ugc"><span>测测我的出厂配置</span><i>→</i></a>
+        <a class="btn amber" href="./play.html?v=26"><span>拆开一只韩明珠</span><i>→</i></a>
+        <a class="btn blue" href="./play.html?v=26#ugc"><span>测测我的出厂配置</span><i>→</i></a>
       </div>
     </div>
 
@@ -112,7 +114,7 @@
         <div class="seg" role="group" aria-label="动作"><button type="button" data-move="hop">蹦一下</button><button type="button" data-move="spin">转一圈</button><button type="button" data-move="nod">点头</button><button type="button" data-move="dance" aria-pressed="false">跳舞</button></div>
       </div>
       <div class="pk-core" id="pkCore"><span>人格核心</span><b>话痨浓人</b></div>
-      <div class="pk-own"><p id="pkDossier"></p><a class="btn amber" href="./play.html?v=25"><span>去拆盒</span><i>→</i></a></div>
+      <div class="pk-own"><p id="pkDossier"></p><button class="btn amber" id="toStage" type="button"><span>让她登台</span><i>↑</i></button></div>
     </div>
 
     <div class="pk-list">
@@ -125,7 +127,6 @@
         <span id="fCount" aria-live="polite">8 / 8 款</span>
       </div>
       <div class="tiles" id="tiles"></div>
-      <a class="see-all" href="./play.html?v=25"><span>去拆盒，把她们收进图鉴</span><i>→</i></a>
     </div>
   </section>
 
@@ -145,9 +146,10 @@
         </div>
       </div>
       <div class="co-side">
+        <div class="co-now" id="coNow" aria-live="polite"></div>
         <p>四颗核心，两个宇宙通用。同一个话痨，在 2077 负责平息星际冷战，在 2036 负责让剧场爆满。</p>
         <p>开机前 3 分钟偏高冷，属于正常预热，请勿退货。</p>
-        <a class="btn amber" href="./play.html?v=25"><span>去拆一盒</span><i>→</i></a>
+        <button class="btn amber" id="manBtn" type="button"><span>先看人类使用说明书</span><i>→</i></button>
       </div>
     </div>
   </section>
@@ -163,9 +165,9 @@
         <div class="book-ctrl"><button type="button" id="pgPrev">上一本</button><span id="pgN">1 / 3</span><button type="button" class="on" id="pgNext">翻到下一本</button></div>
       </div>
       <div class="ar-side">
-        <p>第一本是脑洞满级版，第二本是十年后剧透版。每季四款：三款常规，一款隐藏。</p>
+        <p>第一本是脑洞满级版，第二本是十年后剧透版。每季四款：三款常规，一款隐藏。第三本没有超能力，只放真实发生过的小事。</p>
         <div class="row"><span class="chip amber">两季已上架</span><span class="chip">第三季筹备中</span></div>
-        <div class="row"><a class="btn amber" href="./play.html?v=25"><span>开始拆盒</span><i>→</i></a><a class="btn ghost" href="#lineup"><span>看全部阵容</span><i>→</i></a></div>
+        <div class="row"><a class="btn ghost" href="#lineup"><span>看全部阵容</span><i>→</i></a></div>
       </div>
     </div>
   </section>
@@ -176,7 +178,7 @@
       <div class="cab-l">
         <span class="chip num"><b>04</b>拆盒</span>
         <h2 class="h2 bass" id="pl-h"><span>摇一摇，</span><span>看看掉出</span><span>哪个明珠。</span></h2>
-        <div class="row"><a class="btn amber" href="./play.html?v=25"><span>开始拆盒</span><i>→</i></a><a class="btn ghost" href="./play.html?v=25#ugc"><span>测测我的出厂配置</span><i>→</i></a></div>
+        <div class="row"><a class="btn amber" href="./play.html?v=26"><span>开始拆盒</span><i>→</i></a></div>
       </div>
       <div class="cab-r">
         <div class="board-tabs" role="group" aria-label="选择系列"><button type="button" data-b="cyber" aria-pressed="true">赛博纪元</button><button type="button" data-b="y2036" aria-pressed="false">2036</button></div>
@@ -193,11 +195,11 @@
       <div><span class="chip num"><b>05</b>共创</span><h2 class="h2 bass" id="md-h"><span>你也可以</span><span>是一套盲盒。</span></h2></div>
     </div>
     <div class="made">
-      <a class="mt big" href="./play.html?v=25#ugc" data-img="y2036-speak"><b>测测你的出厂配置</b><span>写下昵称，选三个标签，打印一张你的平行宇宙通行证</span></a>
-      <a class="mt big" href="./play.html?v=25" data-img="cyber-eat"><b>集齐一对核心</b><span>同一颗核心在两个宇宙各拆到一款，解锁她的人类使用说明书</span></a>
-      <a class="mt" href="./play.html?v=25" data-img="y2036-eat"><b>摇一摇</b><span>听说有一盒在晃韭黄炒鸡蛋</span></a>
-      <a class="mt" href="./play.html?v=25" data-img="cyber-speak"><b>戳一戳</b><span>点带声波的黄点，听她开口</span></a>
-      <a class="mt" href="./play.html?v=25" data-img="cyber-ssr"><b>隐藏款</b><span>10% 的概率，已剔除数学元素</span></a>
+      <a class="mt big" href="./play.html?v=26#ugc" data-img="y2036-speak"><b>测测你的出厂配置</b><span>传张照片，写一句话，捏出你自己的盲盒小人</span></a>
+      <a class="mt big" href="./play.html?v=26" data-img="cyber-eat"><b>集齐一对核心</b><span>同一颗核心在两个宇宙各拆到一款，解锁她的人类使用说明书</span></a>
+      <a class="mt" href="./play.html?v=26" data-img="y2036-eat"><b>摇一摇</b><span>听说有一盒在晃韭黄炒鸡蛋</span></a>
+      <a class="mt" href="./play.html?v=26" data-img="cyber-speak"><b>戳一戳</b><span>点带声波的黄点，听她开口</span></a>
+      <a class="mt" href="./play.html?v=26" data-img="cyber-ssr"><b>隐藏款</b><span>10% 的概率，已剔除数学元素</span></a>
       <a class="mt" href="#archive" data-img="y2036-listen" data-film><b>旧日胶片</b><span>第三季筹备中</span></a>
     </div>
   </section>
@@ -207,10 +209,23 @@
     <div class="end-lines bass" id="end-h" role="heading" aria-level="2" aria-label="以后的事我们以后再聊，明珠周刊祝您周末愉快。">
       <span>以后的事我们以后再聊。</span><span class="a">明珠周刊祝您周末愉快。</span>
     </div>
-    <div class="end-snd"><button class="btn amber" data-music type="button" aria-pressed="false"><span>开声音</span></button><p>打开以后，全站的标题会跟着节拍动。</p></div>
+    <button class="end-say" id="endSay" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 10v4M9.5 6.5v11M14.5 8.5v7M19 10.5v3"/></svg><span>听她亲口说一遍</span></button>
+    <a class="btn amber" href="./play.html?v=26#ugc"><span>打印我的平行宇宙通行证</span><i>→</i></a>
   </section>
 </main>
-<a class="m-cta" href="./play.html?v=25">拆开一只韩明珠<i>→</i></a>
+<a class="m-cta" href="./play.html?v=26">拆开一只韩明珠<i>→</i></a>
+
+<!-- 说明书预告 -->
+<dialog class="man" id="man" aria-labelledby="man-h">
+  <button class="man-x" type="button" aria-label="关闭">关闭</button>
+  <span class="chip amber">试读页</span>
+  <h3 id="man-h">韩明珠<br>人类使用说明书</h3>
+  <div id="manTabs" class="man-tabs" role="group" aria-label="选择核心"></div>
+  <dl id="manBody" aria-live="polite"></dl>
+  <p class="man-rule"><b>怎么解锁全本</b>同一颗核心，在赛博纪元和 2036 各拆到一款，这一页就正式归你。四对集齐，端走本体。</p>
+  <a class="btn amber" href="./play.html?v=26"><span>去集第一对</span><i>→</i></a>
+</dialog>
+<div class="note" id="note" role="status"></div>
 
 <footer class="foot"><span>明珠宇宙 · MINGZHU VERSE</span><span>期末展示作品 · 盲盒中的职业与属性均为虚构设定 · 配乐由 Mureka AI 生成</span></footer>
 </body>

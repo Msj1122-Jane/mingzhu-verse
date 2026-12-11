@@ -3,7 +3,8 @@ import { AUDIO, VOICE, PERSON, SITE, WORLDS, CORES, BOXES, UGC, SYS, sysOf } fro
 import { Stage } from './stage.js';
 import { Sound } from './audio.js';
 import { makePoster } from './poster.js';
-import { wait } from './util.js';
+import { AvatarView, readTraits, TRAITS, OPTIONS, LOOK0 } from './avatar.js';
+import { wait, isTouch } from './util.js';
 import { setFigureAccent } from './figure.js';
 import { shootPortraits } from './portraits.js';
 import { fontsReady } from './fonts.js';
@@ -236,13 +237,19 @@ async function pickBox(i) {
   state.shakeN = 0;
   setMode('focus');
   $('#fHint').textContent = '';
+  if (!window.DeviceMotionEvent?.requestPermission) listenMotion();
   resetHold();
   await stage.focus(i, def);
   if (state.mode === 'focus') typeInto($('#fHint'), def.hint, 34);
   state.busy = false;
 }
 
-$('#btnShake').addEventListener('click', () => {
+let shookAt = 0;
+function shakeNow() {
+  const now = performance.now();
+  if (now - shookAt < 700) return;
+  shookAt = now;
+  navigator.vibrate?.(60);
   stage.shakeBox(1);
   sound.shake();
   if (!state.pending || state.mode !== 'focus') return;
@@ -250,7 +257,39 @@ $('#btnShake').addEventListener('click', () => {
   const n = state.shakeN++, line = n % 4 === 3 ? SYS.shake_again : sysOf('hint', state.pending);
   typeInto($('#fHint'), line.text, 40);
   if (n % 4 === 0 || n % 4 === 3) { sound.stopVoice(); setTimeout(() => { if (state.mode === 'focus') announce(line, false); }, 650); }
+}
+$('#btnShake').addEventListener('click', () => { listenMotion(); shakeNow(); });
+
+/* 手机：真的晃手机就能摇盒子。苹果手机要先在点击里问一次授权，问不到就继续用按钮 */
+let motionOn = false, jolts = [];
+function listenMotion() {
+  const D = window.DeviceMotionEvent;
+  if (motionOn || !D || !isTouch()) return;
+  motionOn = true;
+  const on = () => addEventListener('devicemotion', (e) => {
+    const a = e.accelerationIncludingGravity;
+    if (!a || state.mode !== 'focus' || state.busy) return;
+    const f = Math.abs(Math.hypot(a.x || 0, a.y || 0, a.z || 0) - 9.8), now = performance.now();
+    if (f > 8) jolts.push(now);
+    jolts = jolts.filter((t) => now - t < 600);
+    if (jolts.length >= 3) { jolts = []; shakeNow(); }
+  });
+  if (D.requestPermission) D.requestPermission().then((r) => { if (r === 'granted') on(); }).catch(() => {});
+  else on();
+}
+/* 电脑：按住鼠标快速左右甩，也算摇 */
+let swing = null;
+addEventListener('pointerdown', (e) => { swing = state.mode === 'focus' && !e.target.closest?.('button,a') ? { x: e.clientX, dir: 0, turns: [] } : null; });
+addEventListener('pointermove', (e) => {
+  if (!swing || state.mode !== 'focus') return;
+  const dx = e.clientX - swing.x;
+  if (Math.abs(dx) < 36) return;
+  const dir = Math.sign(dx), now = performance.now();
+  if (swing.dir && dir !== swing.dir) swing.turns = [...swing.turns.filter((t) => now - t < 900), now];
+  swing.dir = dir; swing.x = e.clientX;
+  if (swing.turns.length >= 2) { swing.turns = []; shakeNow(); }
 });
+['pointerup', 'pointercancel'].forEach((n) => addEventListener(n, () => { swing = null; }));
 $('#btnBack').addEventListener('click', () => {
   if (state.pending) state.drawn[state.world].delete(state.pending.id);
   backToShelf();
@@ -268,7 +307,7 @@ function renderHold() {
 function holdLoop(now) {
   const dt = Math.min(0.05, (now - holdLast) / 1000);
   holdLast = now;
-  holdP = Math.max(0, Math.min(1, holdP + (holdOn ? dt / 0.85 : -dt / 0.35)));
+  holdP = Math.max(0, Math.min(1, holdP + (holdOn ? dt / 1 : -dt / 0.35)));
   renderHold();
   if (holdOn) {
     rattleAcc += dt;
@@ -611,16 +650,25 @@ $('#btnTake').addEventListener('click', () => { sound.tick(); openFinale(); });
 /* ======================================================================
    UGC 复刻
    ====================================================================== */
-const ugc = { tags: [], skin: 'cyber', file: null };
-let posterJob = 0, posterTimer = 0;
-async function drawPoster() {
-  const job = ++posterJob;
-  const tags = ugc.tags.length ? ugc.tags : [UGC.tags[0]];
-  const url = await makePoster({ name: $('#ugName').value, file: ugc.file, tags, skin: ugc.skin, art });
-  if (job === posterJob) $('#ugImg').src = url;
+const ugc = { tags: [], skin: 'cyber', file: null, look: { ...LOOK0 }, traits: [], view: null };
+const ugTags = () => (ugc.tags.length ? ugc.tags : [UGC.tags.find((t) => t.trait === ugc.traits[0]) || UGC.tags[2]]);
+let moldTimer = 0;
+/* 长相、标签、描述任何一样变了，就重新捏一次 */
+function mold(soon = 0) {
+  clearTimeout(moldTimer);
+  moldTimer = setTimeout(() => {
+    if (!$('#ugc').classList.contains('on')) return;
+    ugc.view ??= new AvatarView($('#ugGl'));
+    ugc.traits = readTraits(ugc.tags.map((t) => t.trait), $('#ugWords').value);
+    ugc.view.set({ look: ugc.look, traits: ugc.traits, world: ugc.skin });
+    ugc.view.start();
+    $('#ugBox').dataset.skin = ugc.skin;
+    const said = readTraits([], $('#ugWords').value).filter((k) => ugc.traits.includes(k));
+    $('#ugHit').textContent = said.length ? `捏进去了：${said.map((k) => TRAITS[k].name).join('、')}` : $('#ugWords').value.trim() ? '没找到能做成道具的词，试试写爱好、宠物或口头禅。这句话会印在通行证上。' : '';
+  }, soon);
 }
-const previewSoon = () => { clearTimeout(posterTimer); posterTimer = setTimeout(() => drawPoster().catch(console.error), 250); };
-$('#ugName').addEventListener('input', previewSoon);
+$('#ugName').addEventListener('input', () => { $('#ugNick').textContent = $('#ugName').value.trim() || '你的名字'; });
+$('#ugWords').addEventListener('input', () => mold(450));
 $('#ugTags').innerHTML = UGC.tags.map((t, i) => `<button type="button" data-i="${i}">${t.label}</button>`).join('');
 $('#ugTags').addEventListener('click', (e) => {
   const b = e.target.closest('button');
@@ -631,7 +679,7 @@ $('#ugTags').addEventListener('click', (e) => {
   else { if (ugc.tags.length >= 3) { toast('最多选 3 个标签'); return; } ugc.tags.push(t); }
   sound.tick();
   [...$('#ugTags').children].forEach((el) => el.classList.toggle('on', ugc.tags.includes(UGC.tags[+el.dataset.i])));
-  previewSoon();
+  mold();
 });
 $('.ug-skin').addEventListener('click', (e) => {
   const b = e.target.closest('button');
@@ -639,23 +687,62 @@ $('.ug-skin').addEventListener('click', (e) => {
   ugc.skin = b.dataset.skin;
   sound.tick();
   document.querySelectorAll('.ug-skin button').forEach((x) => x.classList.toggle('on', x === b));
-  previewSoon();
+  mold();
 });
-$('#ugPhoto').addEventListener('change', (e) => {
-  ugc.file = e.target.files?.[0] || null;
-  $('#ugPhotoName').textContent = ugc.file ? ugc.file.name : '选择照片';
-  previewSoon();
+/* 手动微调 */
+const KNOB = { hair: '发型', fringe: '刘海', glasses: '眼镜', hairColor: '发色', skin: '肤色', cloth: '衣服' };
+function renderKnobs() {
+  $('#ugKnobs').innerHTML = Object.entries(KNOB).map(([k, name]) => {
+    const color = typeof OPTIONS[k][0] === 'string', now = ugc.look[k];
+    const list = color ? [...new Set([ugc.seen?.[k], ...OPTIONS[k]].filter(Boolean))].map((c) => `<button type="button" class="dot${c === now ? ' on' : ''}" data-k="${k}" data-v="${c}" style="--d:${c}" aria-label="${name} ${c === ugc.seen?.[k] ? '照片里的颜色' : c}"></button>`)
+      : OPTIONS[k].map(([v, t]) => `<button type="button" class="${v === now ? 'on' : ''}" data-k="${k}" data-v="${v}">${t}</button>`);
+    return `<div class="ug-f"><span>${name}</span><div class="ug-tags">${list.join('')}</div></div>`;
+  }).join('');
+}
+$('#ugKnobs').addEventListener('click', (e) => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  ugc.look[b.dataset.k] = b.dataset.v;
+  sound.tick(); renderKnobs(); mold();
+});
+renderKnobs();
+/* 照片：在本机读出特征，直接换到小人身上 */
+let photoJob = 0;
+$('#ugPhoto').addEventListener('change', async (e) => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  const job = ++photoJob, seen = $('#ugSeen');
+  ugc.file = file;
+  $('#ugPhotoName').textContent = '换一张照片';
+  seen.textContent = '正在看照片…第一次要多等几秒';
+  $('#ugBox').classList.add('busy');
+  try {
+    const r = await (await import('./face.js')).readFace(file);
+    if (job !== photoJob) return;
+    if (!r.ok) { seen.textContent = r.why === 'open' ? '这张照片打不开，换成 JPG 或 PNG 试试。' : '没找到正脸。换一张正面、亮一点的，或者在下面自己捏。'; $('#ugMore').open = true; return; }
+    ugc.seen = r.look;
+    ugc.look = { ...ugc.look, ...r.look };
+    const nm = (k) => OPTIONS[k].find((o) => o[0] === ugc.look[k])[1];
+    seen.textContent = `看到了：${nm('hair')}、${nm('fringe')}、${nm('glasses')}，${r.look.cloth ? '发色、肤色和衣服颜色' : '发色和肤色'}也照着配了。头发扎起来的，在下面改一下发型。`;
+    renderKnobs(); mold();
+    sound.toggle();
+  } catch (err) {
+    console.error('照片识别失败', err);
+    if (job === photoJob) { seen.textContent = '识别工具没下载完整，检查网络后重新选一次照片，或者在下面自己捏。'; $('#ugMore').open = true; }
+  } finally { if (job === photoJob) $('#ugBox').classList.remove('busy'); e.target.value = ''; }
 });
 $('#ugForm').addEventListener('submit', async (e) => {
   e.preventDefault();
+  document.activeElement?.blur?.();
   const go = $('#ugGo');
   go.disabled = true;
   go.textContent = '正在打印…';
   try {
-    clearTimeout(posterTimer);
-    await drawPoster();
+    clearTimeout(moldTimer); mold(); await wait(60);
+    $('#ugImg').src = await makePoster({ name: $('#ugName').value, words: $('#ugWords').value, file: ugc.file, tags: ugTags(), skin: ugc.skin, figure: ugc.view.shot() });
     $('#ugSave').textContent = isWide() ? '右键保存图片，发给朋友' : '长按图片保存，发到朋友圈';
     $('#ugc').classList.add('done');
+    ugc.view.stop();
     sound.shutter();
     setTimeout(() => { if ($('#ugc').classList.contains('on')) announce(SYS.pass); }, 1300);
   } catch (err) {
@@ -666,7 +753,7 @@ $('#ugForm').addEventListener('submit', async (e) => {
     go.textContent = '打印我的平行宇宙通行证';
   }
 });
-$('#ugEdit').addEventListener('click', () => { sound.tick(); $('#ugc').classList.remove('done'); });
+$('#ugEdit').addEventListener('click', () => { sound.tick(); $('#ugc').classList.remove('done'); ugc.view?.start(); });
 $('#btnUgc2').addEventListener('click', () => $('#btnUgc').click());
 $('#btnUgc').addEventListener('click', () => {
   $('#ugc').classList.remove('done');
@@ -675,10 +762,10 @@ $('#btnUgc').addEventListener('click', () => {
   $('#ugc').classList.add('on');
   syncMusic();
   $('#ugc').scrollTop = 0;
-  previewSoon();
+  mold(30);
 });
 
-function closeSheets() { if (document.querySelector('.sheet.on')) sound.stopVoice(); document.querySelectorAll('.sheet.on').forEach((s) => s.classList.remove('on')); syncMusic(); }
+function closeSheets() { intro.classList.remove('under'); if (document.querySelector('.sheet.on')) sound.stopVoice(); document.querySelectorAll('.sheet.on').forEach((s) => s.classList.remove('on')); ugc.view?.stop(); syncMusic(); }
 document.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => { sound.tick(); closeSheets(); }));
 
 /* ======================================================================
@@ -699,10 +786,20 @@ $('#mute').addEventListener('click', (e) => {
   if (off && state.world === 'cyber' && state.mode !== 'intro') showHolo('hush', 1800);   // 静音：勿言
 });
 
+/* 讲台上用：让下一盒必出隐藏款。按 Shift+S（或 H），手机上连点三下左上角标志；右下角会亮一个小点，只有自己看得懂 */
+function forceNext() { state.forceSSR = !state.forceSSR; body.classList.toggle('force-ssr', state.forceSSR); }
+let taps = 0, tapT = 0;
+$('.brand').addEventListener('click', (e) => {
+  if (e.metaKey || e.ctrlKey) return;
+  e.preventDefault();
+  clearTimeout(tapT);
+  if (++taps >= 3) { taps = 0; forceNext(); return; }
+  tapT = setTimeout(() => { taps = 0; location.href = $('.brand').href; }, 360);
+});
 addEventListener('keydown', (e) => {
   if (e.target.closest?.('input')) return;
   const k = e.key.toLowerCase();
-  if (k === 'h') { state.forceSSR = !state.forceSSR; body.classList.toggle('force-ssr', state.forceSSR); }
+  if (k === 'h' || (k === 's' && e.shiftKey)) forceNext();
   else if (k === '1') changeWorld('cyber');
   else if (k === '2') changeWorld('y2036');
   else if (k === 'escape') { if (document.querySelector('.sheet.on')) closeSheets(); else backToShelf(); }
@@ -766,5 +863,5 @@ renderDex();
 applyWorld('cyber');
 
 /* 从发布页「生成我的盲盒」跳过来时，直接打开复刻生成器 */
-if (location.hash === '#ugc') $('#btnUgc').click();
+if (location.hash === '#ugc') { intro.classList.add('under'); $('#btnUgc').click(); }
 if (new URLSearchParams(location.search).has('debug')) window.__play = { stage, state, openBox, sound };

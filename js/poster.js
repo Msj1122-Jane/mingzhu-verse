@@ -1,6 +1,7 @@
 /* UGC 复刻生成器：纯前端 Canvas 合成，照片不上传。
    若 config.UGC.frame 提供了 1080×1920 的包装框 PNG，会叠在最上层；否则由代码绘制。 */
-import { UGC, BOXES } from './config.js';
+import { UGC } from './config.js';
+import { bitmapOf } from './face.js';
 import { fontsReady } from './fonts.js';
 
 const W = 1080, H = 1920;
@@ -18,22 +19,7 @@ function hashNo(s) {
   return String(100 + (h % 900));
 }
 
-async function photoBitmap(file) {
-  if (!file) return null;
-  try { return await createImageBitmap(file, { imageOrientation: 'from-image' }); }
-  catch { try { return await createImageBitmap(file); } catch { return null; } }
-}
-
-function drawCover(g, img, x, y, w, h) {
-  const s = Math.max(w / img.width, h / img.height);
-  const iw = img.width * s, ih = img.height * s;
-  g.save();
-  g.beginPath(); g.rect(x, y, w, h); g.clip();
-  g.drawImage(img, x + (w - iw) / 2, y + (h - ih) / 2, iw, ih);
-  g.restore();
-}
-
-export async function makePoster({ name, file, tags, skin, art }) {
+export async function makePoster({ name, words = '', file, tags, skin, figure }) {
   const c = document.createElement('canvas');
   c.width = W; c.height = H;
   const g = c.getContext('2d');
@@ -43,7 +29,8 @@ export async function makePoster({ name, file, tags, skin, art }) {
   const cores = tags.map((t) => t.core);
   const lead = cores[0] || 'ssr';
   const job = UGC.jobs[lead][skin];
-  await fontsReady(nick + job + K.label + tags.map((t) => t.label).join('') + '平行宇宙通行证建议立刻约饭别点折耳根可以一起给自己开复盘会还差一个食堂橘子的距离与韩明珠抽象脑电波契合度全宇宙只有这一张出品%，');
+  const line = words.trim();
+  await fontsReady(line + nick + job + K.label + tags.map((t) => t.label).join('') + '平行宇宙通行证建议立刻约饭别点折耳根可以一起给自己开复盘会还差一个食堂橘子的距离与韩明珠抽象脑电波契合度全宇宙只有这一只出品%，…');
   const text = (str, x, y, size, color, weight = 500, align = 'left') => { g.font = `${weight} ${size}px ${FONT}`; g.fillStyle = color; g.textAlign = align; g.fillText(str, x, y); };
 
   g.fillStyle = K.bg; g.fillRect(0, 0, W, H);
@@ -60,15 +47,21 @@ export async function makePoster({ name, file, tags, skin, art }) {
     const im = await loadImg(K.city).catch(() => null);
     if (im) { const ih = wh * 0.72, iw = ih * im.width / im.height; g.drawImage(im, W / 2 - iw / 2, wy + wh - ih, iw, ih); }
   }
-  const bmp = await photoBitmap(file);
-  if (bmp) drawCover(g, bmp, wx, wy, ww, wh);
-  else if (art) {
-    const box = BOXES.find((b) => b.core === lead && b.world === skin);
-    const src = box.rarity === 'SSR' ? art.tint(art.full[box.id], K.bg) : art.full[box.id];   // 隐藏款只给剪影
-    const ih = wh * 1.0, iw = ih * 0.8;
-    g.drawImage(src, wx + (ww - iw) / 2, wy + wh - ih + 10, iw, ih);
-  }
+  // 站台 + 按访客特征捏出来的小人
+  g.fillStyle = K.main; g.beginPath(); g.ellipse(W / 2, wy + wh - 66, 372, 78, 0, 0, 7); g.fill();
+  g.fillStyle = '#fff'; g.beginPath(); g.ellipse(W / 2, wy + wh - 92, 372, 74, 0, 0, 7); g.fill();
+  if (figure) g.drawImage(figure, wx, wy - 22, ww, ww * figure.height / figure.width);
   g.restore();
+  // 照片缩成角上的一枚小贴纸，和小人对着看
+  const bmp = file && await bitmapOf(file);
+  if (bmp) {
+    const R = 104, px = wx + ww - R - 34, py = wy + R + 34;
+    g.fillStyle = '#fff'; g.beginPath(); g.arc(px, py, R + 10, 0, 7); g.fill();
+    g.save(); g.beginPath(); g.arc(px, py, R, 0, 7); g.clip();
+    const s = Math.max(2 * R / bmp.width, 2 * R / bmp.height), iw = bmp.width * s, ih = bmp.height * s;
+    g.drawImage(bmp, px - iw / 2, py - R - (ih - 2 * R) * 0.28, iw, ih);
+    g.restore(); bmp.close?.();
+  }
 
   // 名字、职业
   let size = 116;
@@ -95,7 +88,9 @@ export async function makePoster({ name, file, tags, skin, art }) {
   text(`${match}%`, 124, 1700, 104, K.fg, 700);
   text('与韩明珠抽象脑电波契合度', 400, 1652, 34, K.fg, 700);
   text(word, 400, 1708, 32, K.fg);
-  text('全宇宙只有这一张', 80, 1838, 32, K.dim);
+  g.font = `500 32px ${FONT}`;
+  let note = line || '全宇宙只有这一只'; while (g.measureText(note).width > 640) note = note.slice(0, -2) + '…';
+  text(note, 80, 1838, 32, K.dim);
   text('明珠宇宙出品', W - 80, 1838, 32, K.dim, 500, 'right');
 
   if (UGC.frame[skin]) {
