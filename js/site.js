@@ -437,10 +437,17 @@ function initManual() {
   };
   tabs.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) show(b.dataset.k); });
   $('#manBtn').addEventListener('click', () => { const k = $('.co[aria-pressed="true"]')?.dataset.k; show(k || 'listen'); dlg.showModal(); });
-  $('.man-x').addEventListener('click', () => dlg.close());
+  $('.man-x', dlg).addEventListener('click', () => dlg.close());
   dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
 }
+/* 封面二维码：点一下铺满屏幕，后排也扫得到；点任意处收起 */
+function initQr() {
+  const big = $('#qrBig');
+  $('#qrBtn').addEventListener('click', () => big.showModal());
+  big.addEventListener('click', () => big.close());
+}
 function initUi() {
+  initQr();
   $$('[data-music]').forEach((b) => b.addEventListener('click', () => { asked = true; setMusic(!AU.music); if (AU.music) note('声音已打开，标题会跟着节拍动'); }));
   // 第一次真的动手玩，就顺手把声音打开；自己关掉以后不再自作主张
   $$('#shuffle,#vdot,#endSay,[data-move],.hero-btns .amber').forEach((b) => b.addEventListener('click', () => { if (asked || AU.music) return; asked = true; setMusic(true); note('声音已打开，标题会跟着节拍动'); }));
