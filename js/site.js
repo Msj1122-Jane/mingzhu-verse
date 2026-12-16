@@ -4,12 +4,12 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { BOXES, CORES, WORLDS, SITE, PERSON } from './config.js';
-import { buildFigure, setFigureAccent } from './figure.js';
+import { loadModel } from './model.js';
+import { makeEgg } from './eggs.js';
 import { fontsReady } from './fonts.js';
 import { Sound } from './audio.js';
 
 const gsap = window.gsap;
-setFigureAccent(0xffb84a);
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -24,21 +24,37 @@ const clamp = THREE.MathUtils.clamp;
 
 /* ---------- 3D 公用 ---------- */
 const SHADE = new THREE.MeshBasicMaterial({ color: 0x05070c, fog: false });
-/* 隐藏款只露剪影：实体刷黑，半透明件和贴图牌子藏起来，避免剧透 */
-function makeFigure(def) {
-  const f = buildFigure(def);
-  f.def = def;
-  if (isSSR(def)) {
-    f.root.traverse((o) => {
-      if (o.isSprite || o.isLine) o.visible = false;
-      else if (o.isMesh) { if (o.material.transparent) o.visible = false; else o.material = SHADE; }
-    });
-  }
+/* 一个角色：先站一张立绘（face/盒子id-full.webp），需要时再换成能转的 3D 模型。
+   一次只放一两个模型，手机不会卡。隐藏款只露剪影，避免剧透。 */
+const FULL = { w: 2.2446, h: 2.8058, y: 1.25 };      // 立绘的取景范围，和模型一样高
+const pics = new THREE.TextureLoader();
+const faceOf = (id, kind = '-full') => `assets/img/face/${id}${kind}.webp?v=30`;
+function makeActor(def, self = false) {
+  const root = new THREE.Group(), dark = isSSR(def);
+  const map = pics.load(faceOf(self ? 'mingzhu' : def.id)); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4;
+  const plane = new THREE.Mesh(new THREE.PlaneGeometry(FULL.w, FULL.h), new THREE.MeshBasicMaterial({ map, color: dark ? 0x05070c : 0xffffff, transparent: true, depthWrite: false, toneMapped: false }));
+  plane.position.y = FULL.y;
+  root.add(plane);
+  const strip = (o) => o.traverse((m) => { m.geometry?.dispose(); if (m.material && m.material !== SHADE) { m.material.map?.dispose?.(); m.material.dispose(); } });
+  let want = false, model = null, eggs = [];
+  const f = {
+    root, def, self,
+    load() {
+      if (want) return; want = true;
+      loadModel(self ? PERSON : def).then((m) => {
+        if (!want || model) { strip(m.root); return; }
+        model = m;
+        if (dark) m.root.traverse((o) => { if (o.isMesh) { o.material.map?.dispose(); o.material.dispose(); o.material = SHADE; } });
+        else if (!self) eggs = def.hotspots.filter((h) => h.prop).map((h) => makeEgg(h.prop));
+        eggs.forEach((e) => m.root.add(e.root));
+        root.add(m.root); plane.visible = false;
+      }).catch((err) => { want = false; console.warn('模型没取到，先用立绘', def.id, err); });
+    },
+    drop() { want = false; if (!model) return; root.remove(model.root); strip(model.root); model = null; eggs = []; plane.visible = true; },
+    free() { f.drop(); strip(plane); },
+    tick(t, dt) { if (!model) return; model.tick(t, dt); eggs.forEach((e) => e.tick(t)); model.root.scale.y = 1 + Math.sin(t * 1.9) * 0.006; },
+  };
   return f;
-}
-function freeFigure(f) {
-  f.root.traverse((o) => { o.geometry?.dispose(); o.material?.map?.dispose?.(); });
-  f.materials.forEach((m) => m.dispose());
 }
 function makeRenderer(canvas, opts = {}) {
   const r = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, ...opts });
@@ -86,19 +102,15 @@ function initHero() {
   let SLOTS = innerWidth > 820 ? WIDE : NARROW;
   const HERO = [0, 0.9];
   const regs = BOXES.filter((b) => !isSSR(b));
-  const cast = [...regs, byId('cyber-ssr')].map(makeFigure);
+  // 主角是她本人；其余站后排，走到前面才换成 3D
+  const cast = [...regs, byId('cyber-ssr')].map((d, i) => makeActor(d, i === 0));
   cast.forEach((f, i) => {
     f.slot = i - 1;                       // -1 是主角位
     const [x, z] = i ? SLOTS[i - 1] : HERO;
     f.root.position.set(x, 0, z);
-    f.root.rotation.y = i ? -x * 0.09 : 0;
     scene.add(f.root);
   });
-  // 后排只站人，道具留给走到前面的那一个
-  const props = (f, on) => f.root.children.forEach((o) => { if (o.name !== 'body') o.visible = on; });
-  cast.forEach((f, i) => props(f, i === 0));
-  // 首屏人多，悬浮小屏会挡字挡脸，这里不显示
-  cast.forEach((f) => f.root.traverse((o) => { if (o.userData.draw) o.visible = false; }));
+  cast[0].load();
   let lead = cast[0], W = 1, H = 1, live = true, busy = false, px = 0;
   fit(canvas, r, cam, (w, h) => {
     W = w; H = h;
@@ -123,10 +135,10 @@ function initHero() {
       gsap.to(f.root.rotation, { y: ry, duration: D(0.65) });
       gsap.to(f.root.position, { y: 0.42, duration: D(0.32), yoyo: true, repeat: 1, ease: 'power2.out' });
     };
-    move(prev, SLOTS[s], -SLOTS[s][0] * 0.09);
+    prev.drop(); next.load();
+    move(prev, SLOTS[s], 0);
     move(next, HERO, 0);
-    props(prev, false); gsap.delayedCall(D(0.35), () => props(next, true));
-    name.textContent = isSSR(next.def) ? '隐藏款 · ？？？' : `${next.def.name} · #${no(next.def)}`;
+    name.textContent = next.self ? `${PERSON.name}本人 · #01` : isSSR(next.def) ? '隐藏款 · ？？？' : `${next.def.name} · #${no(next.def)}`;
     gsap.delayedCall(D(0.7), () => { busy = false; });
   };
   $('#shuffle').addEventListener('click', () => stageOf(cast[(regs.indexOf(lead.def) + 1) % regs.length]));
@@ -154,9 +166,9 @@ function initHero() {
     dot.hidden = busy || !h0;
     if (h0) { v.set(0.5, 0.62, 0.3).applyMatrix4(lead.root.matrixWorld).project(cam); dot.style.transform = `translate(${clamp((v.x * 0.5 + 0.5) * W, 30, W - 30)}px, ${(0.5 - v.y * 0.5) * H}px)`; }
     cast.forEach((f, i) => { f.tick(t + i * 1.7, dt); f.root.scale.y = 1 + beat * 0.035; });
-    if (!busy) lead.root.rotation.y += (px * 0.9 - lead.root.rotation.y) * 0.07;
+    if (!busy) lead.root.rotation.y += (px * 0.9 + Math.sin(t * 0.5) * 0.12 - lead.root.rotation.y) * 0.07;
     r.render(scene, cam);
-    v.set(lead.root.position.x - 0.5, 1.5, lead.root.position.z).project(cam);
+    v.set(lead.root.position.x - 0.5, 1.82, lead.root.position.z).project(cam);
     const x = clamp((v.x * 0.5 + 0.5) * W - tag.offsetWidth, 28, W - tag.offsetWidth - 16);
     tag.style.transform = `translate(${x}px, ${clamp((0.5 - v.y * 0.5) * H, 28, H)}px)`;
   };
@@ -174,7 +186,7 @@ function initViewer() {
   let cur = null, live = false, spin = 0, drag = null, dancing = false, wfit = 1;
   // 画布比圆盘高 140px（上 60 下 80），镜头按圆盘区域取景
   fit(canvas, r, cam, (w, h) => { wfit = Math.max(h / (h - 140), 1.02 / cam.aspect); cam.setViewOffset(w, h, 0, 10, w, h); });
-  whileVisible(canvas, (v) => { live = v; });
+  whileVisible(canvas, (v) => { live = v; if (v) cur?.load(); });      // 滚到这里才下载模型
 
   canvas.addEventListener('pointerdown', (e) => { drag = e.clientX; canvas.setPointerCapture(e.pointerId); });
   canvas.addEventListener('pointermove', (e) => { if (drag === null) return; spin = (e.clientX - drag) * 0.011; rig.rotation.y += spin; drag = e.clientX; });
@@ -208,9 +220,10 @@ function initViewer() {
     if (cur?.def === def) return;
     picked = def;
     const ssr = isSSR(def), hue = HUE[def.core];
-    if (cur) { rig.remove(cur.root); freeFigure(cur); }
-    cur = makeFigure(def);
+    if (cur) { rig.remove(cur.root); cur.free(); }
+    cur = makeActor(def);
     rig.add(cur.root);
+    if (live) cur.load();
     rig.rotation.y = -0.25; spin = 0;
     gsap.fromTo(cur.root.scale, { x: 0.7, y: 0.7, z: 0.7 }, { x: 1, y: 1, z: 1, duration: D(0.45), ease: 'back.out(2)' });
     $('#pkNo').textContent = no(def);
@@ -237,47 +250,6 @@ function initViewer() {
   };
 }
 
-/* ---------- 立绘：离屏渲染一次，全站复用 ---------- */
-const ANCHORS = { ssr: [0, 1.72, 0], listen: [0, 1.15, 0.41], speak: [-0.11, 0.24, 0.1], eat: [0, 0.62, 0.3] };
-async function shoot() {
-  const c = document.createElement('canvas');
-  const r = makeRenderer(c, { preserveDrawingBuffer: true });
-  r.setPixelRatio(1);
-  const scene = new THREE.Scene();
-  dress(r, scene);
-  const cam = new THREE.PerspectiveCamera(24, 0.8, 0.1, 40);
-  const out = {}; let pts = {};
-  for (const def of BOXES) {
-    const f = makeFigure(def);
-    f.tick(1.2, 0.2);
-    f.root.rotation.y = -0.25;
-    scene.add(f.root);
-    r.setSize(560, 700, false);
-    const body = new THREE.Box3().setFromObject(f.root).getSize(new THREE.Vector3());
-    const d = clamp(Math.max(body.y / 0.9, body.x / 0.72), 2.1, 2.75) / (2 * Math.tan(THREE.MathUtils.degToRad(12)));
-    cam.position.set(0, 1.1, d); cam.lookAt(0, 0.98, 0);
-    r.render(scene, cam);
-    out[def.id] = c.toDataURL('image/png');
-    if (def.id === 'cyber-listen') {
-      // 拆解图只要本体：收起道具，四颗核心才指得清楚
-      f.root.children.forEach((o) => { if (o.name !== 'body') o.visible = false; });
-      r.setSize(880, 1100, false);
-      cam.position.set(0, 1.0, 4.75); cam.lookAt(0, 0.9, 0);
-      r.render(scene, cam);
-      out.core = c.toDataURL('image/png');
-      f.root.updateMatrixWorld(true);
-      pts = Object.fromEntries(Object.entries(ANCHORS).map(([k, p]) => {
-        const v = new THREE.Vector3(...p).applyMatrix4(f.root.matrixWorld).project(cam);
-        return [k, [v.x * 0.5 + 0.5, 0.5 - v.y * 0.5]];
-      }));
-    }
-    scene.remove(f.root); freeFigure(f);
-    await new Promise((res) => setTimeout(res, 0));
-  }
-  r.dispose(); r.forceContextLoss();
-  return { out, pts };
-}
-
 /* ---------- 阵容格子 ---------- */
 function initTiles(viewer) {
   const box = $('#tiles');
@@ -285,7 +257,7 @@ function initTiles(viewer) {
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'tile'; b.dataset.id = def.id;
     b.style.setProperty('--tc', HUE[def.core]);
-    b.innerHTML = `<span class="im"></span><span class="no">${isSSR(def) ? '隐藏' : '#' + no(def)}</span><span class="nm">${isSSR(def) ? '？？？' : def.name}</span>`;
+    b.innerHTML = `<span class="im"><img src="${faceOf(def.id)}" alt="" loading="lazy"${isSSR(def) ? ' class="sil"' : ''}></span><span class="no">${isSSR(def) ? '隐藏' : '#' + no(def)}</span><span class="nm">${isSSR(def) ? '？？？' : def.name}</span>`;
     b.addEventListener('click', () => {
       viewer.select(def);
       if (innerWidth <= 820) $('#tiles').scrollIntoView({ behavior: REDUCE ? 'auto' : 'smooth' });
@@ -314,6 +286,7 @@ $('#toStage').addEventListener('click', () => {
 /* ---------- 02 核心标注 ---------- */
 const CORE_TXT = { listen: '前 3 分钟高冷，预热完就停不下来。', eat: '23:00 准时断电。万事好商量，除了折耳根。', speak: '跳远 1.2 米，体育满分。全靠橘子撑着。', ssr: '拆到隐藏款才解锁。' };
 const CO_POS = { ssr: ['l', 0.07], speak: ['l', 0.56], listen: ['r', 0.16], eat: ['r', 0.62] };
+const PTS = { ssr: [0.531, 0.045], listen: [0.513, 0.352], eat: [0.519, 0.577], speak: [0.439, 0.8] };      // 四颗核心在 mingzhu-core.webp 上的位置
 function initCores(pts) {
   const box = $('#callouts'), svg = $('#lead'), scr = $('#scr'), fig = $('#scrFig');
   const cards = ['listen', 'eat', 'speak', 'ssr'].map((k) => {
@@ -509,12 +482,9 @@ async function boot() {
   requestAnimationFrame(loop);
   if (new URLSearchParams(location.search).has('debug')) window.__site = { snd, step: (n = 1) => { while (n--) { gsap.ticker.tick(); frame(1 / 60); } } };
 
-  const { out, pts } = await shoot().catch((err) => { console.error('立绘渲染失败', err); return { out: {}, pts: {} }; });
-  $$('.tile').forEach((t) => { if (out[t.dataset.id]) $('.im', t).innerHTML = `<img src="${out[t.dataset.id]}" alt="">`; });
-  $$('[data-img]').forEach((m) => { m.style.setProperty('--tc', HUE[byId(m.dataset.img).core]); if (out[m.dataset.img]) m.insertAdjacentHTML('afterbegin', `<img src="${out[m.dataset.img]}" alt="">`); });
-  if (out.core) $('#coreImg').src = out.core;
-  initCores(pts);
-  initBook(out);
+  $$('[data-img]').forEach((m) => { const d = byId(m.dataset.img); m.style.setProperty('--tc', HUE[d.core]); m.insertAdjacentHTML('afterbegin', `<img src="${faceOf(d.id)}" alt="" loading="lazy"${isSSR(d) ? ' class="sil"' : ''}>`); });
+  initCores(PTS);
+  initBook(Object.fromEntries(BOXES.map((b) => [b.id, faceOf(b.id)])));
 }
 fontsReady().then(boot);
 

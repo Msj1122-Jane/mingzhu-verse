@@ -322,3 +322,6 @@ b, h1, h2, h3 { font-weight: 700; }
   html { scroll-behavior: auto; }
   .marq-in, .badge svg { animation: none; }
 }
+
+/* 隐藏款只露剪影 */
+img.sil { filter: brightness(0); }

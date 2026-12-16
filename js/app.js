@@ -6,7 +6,7 @@ import { makePoster } from './poster.js';
 import { AvatarView, readTraits, TRAITS, OPTIONS, LOOK0 } from './avatar.js';
 import { wait, isTouch } from './util.js';
 import { setFigureAccent } from './figure.js';
-import { shootPortraits } from './portraits.js';
+import { loadArt } from './portraits.js';
 import { fontsReady } from './fonts.js';
 import { EGG_TEXT } from './eggs.js';
 
@@ -20,10 +20,8 @@ const HUE = { listen: '#4fc9f7', eat: '#ffbf4d', speak: '#ff7f86', ssr: '#49d7ab
 /* 开场珍珠跳着的时候，把字体和立绘备好，再搭 3D 舞台 */
 setFigureAccent(0xffb52e);
 await fontsReady(EGG_TEXT);
-const art = await shootPortraits().catch((err) => { console.error('立绘渲染失败', err); return null; });
-const pic = (kind, id) => (art ? art[kind][id].toDataURL() : '');
-// 有真模型的用模型拍的头像（assets/img/face/盒子id.webp），没有的现画
-const FACE = Object.fromEntries(BOXES.map((b) => [b.id, b.model ? `assets/img/face/${b.id}.webp` : pic('bust', b.id)]));
+const art = await loadArt().catch((err) => { console.error('剪影没取到', err); return null; });
+const FACE = Object.fromEntries(BOXES.map((b) => [b.id, `assets/img/face/${b.id}.webp?v=30`]));      // 图鉴头像，模型拍的
 
 const store = {
   load() { try { return new Set(JSON.parse(localStorage.getItem(STORE) || '[]')); } catch { return new Set(); } },
@@ -90,10 +88,9 @@ const stage = new Stage($('#gl'), {
    开场
    ====================================================================== */
 const intro = $('#intro');
-if (art) intro.querySelectorAll('[data-cast]').forEach((el) => {
-  const ids = BOXES.filter((b) => b.world === el.dataset.cast && b.rarity !== 'SSR').map((b) => b.id);
-  const real = ids.every((id) => BOXES.find((b) => b.id === id).model);       // 三款都有真模型才换，免得两种画风混在一张卡上
-  el.innerHTML = (real ? [ids[1], ids[0], ids[2]] : [ids[1], ids[2], ids[0]]).map((id, i) => `<img src="${real ? `assets/img/face/${id}-full.webp` : pic('body', id)}" alt=""${real && i === 1 ? ' style="z-index:3"' : ''}>`).join('');
+intro.querySelectorAll('[data-cast]').forEach((el) => {
+  const [a, b, c] = BOXES.filter((x) => x.world === el.dataset.cast && x.rarity !== 'SSR').map((x) => x.id);
+  el.innerHTML = (el.dataset.cast === 'cyber' ? [a, c, b] : [b, a, c]).map((id, i) => `<img src="assets/img/face/${id}-full.webp?v=30" alt=""${i === 1 ? ' style="z-index:3"' : ''}>`).join('');
 });
 requestAnimationFrame(() => intro.classList.add('ready'));
 // 访客还在选宇宙的时候，先把音乐和欢迎语取回来，点进去就能响
@@ -613,8 +610,7 @@ function openFinale() {
   photo.innerHTML = '';
   const im = new Image();
   im.alt = PERSON.name;
-  im.src = PERSON.photo || 'assets/img/face/y2036-eat-full.webp';       // 没放照片时用手办全身照
-  im.classList.toggle('toon', !PERSON.photo);
+  im.src = PERSON.photo || 'assets/img/face/mingzhu.webp?v=30';       // 没放照片时用她本人的模型
   photo.appendChild(im);
   $('#fnName').textContent = PERSON.name;
   $('#fnIntro').innerHTML = PERSON.intro.map((l) => `<li>${l}</li>`).join('');
