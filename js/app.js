@@ -21,7 +21,7 @@ const HUE = { listen: '#4fc9f7', eat: '#ffbf4d', speak: '#ff7f86', ssr: '#49d7ab
 setFigureAccent(0xffb52e);
 await fontsReady(EGG_TEXT);
 const art = await loadArt().catch((err) => { console.error('剪影没取到', err); return null; });
-const FACE = Object.fromEntries(BOXES.map((b) => [b.id, `assets/img/face/${b.id}.webp?v=30`]));      // 图鉴头像，模型拍的
+const FACE = Object.fromEntries(BOXES.map((b) => [b.id, `assets/img/face/${b.id}.webp?v=31`]));      // 图鉴头像，模型拍的
 
 const store = {
   load() { try { return new Set(JSON.parse(localStorage.getItem(STORE) || '[]')); } catch { return new Set(); } },
@@ -90,7 +90,7 @@ const stage = new Stage($('#gl'), {
 const intro = $('#intro');
 intro.querySelectorAll('[data-cast]').forEach((el) => {
   const [a, b, c] = BOXES.filter((x) => x.world === el.dataset.cast && x.rarity !== 'SSR').map((x) => x.id);
-  el.innerHTML = (el.dataset.cast === 'cyber' ? [a, c, b] : [b, a, c]).map((id, i) => `<img src="assets/img/face/${id}-full.webp?v=30" alt=""${i === 1 ? ' style="z-index:3"' : ''}>`).join('');
+  el.innerHTML = (el.dataset.cast === 'cyber' ? [a, c, b] : [b, a, c]).map((id, i) => `<img src="assets/img/face/${id}-full.webp?v=31" alt=""${i === 1 ? ' style="z-index:3"' : ''}>`).join('');
 });
 requestAnimationFrame(() => intro.classList.add('ready'));
 // 访客还在选宇宙的时候，先把音乐和欢迎语取回来，点进去就能响
@@ -610,7 +610,7 @@ function openFinale() {
   photo.innerHTML = '';
   const im = new Image();
   im.alt = PERSON.name;
-  im.src = PERSON.photo || 'assets/img/face/mingzhu.webp?v=30';       // 没放照片时用她本人的模型
+  im.src = PERSON.photo || 'assets/img/face/mingzhu.webp?v=31';       // 没放照片时用她本人的模型
   photo.appendChild(im);
   $('#fnName').textContent = PERSON.name;
   $('#fnIntro').innerHTML = PERSON.intro.map((l) => `<li>${l}</li>`).join('');

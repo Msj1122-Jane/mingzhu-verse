@@ -28,7 +28,7 @@ const SHADE = new THREE.MeshBasicMaterial({ color: 0x05070c, fog: false });
    一次只放一两个模型，手机不会卡。隐藏款只露剪影，避免剧透。 */
 const FULL = { w: 2.2446, h: 2.8058, y: 1.25 };      // 立绘的取景范围，和模型一样高
 const pics = new THREE.TextureLoader();
-const faceOf = (id, kind = '-full') => `assets/img/face/${id}${kind}.webp?v=30`;
+const faceOf = (id, kind = '-full') => `assets/img/face/${id}${kind}.webp?v=31`;
 function makeActor(def, self = false) {
   const root = new THREE.Group(), dark = isSSR(def);
   const map = pics.load(faceOf(self ? 'mingzhu' : def.id)); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4;

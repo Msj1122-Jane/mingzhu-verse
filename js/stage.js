@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { buildFigure, canvasTexture } from './figure.js';
-import { loadModel } from './model.js';
+import { loadModel, loadStandee } from './model.js';
 import { makeEgg } from './eggs.js';
 import { Tweens, Spring, ease, damp, clamp, lerp, isPortrait, isTouch } from './util.js';
 
@@ -646,9 +646,10 @@ export class Stage {
   async _loadFigure(def) {
     if (def.model) {
       try {
-        return await loadModel(def);      // 等 20 秒还没来就先用代码小人
+        return await loadModel(def);      // 等 20 秒还没来就先用立绘
       } catch (err) {
-        console.warn(`[MINGZHU] 模型加载失败，改用代码占位：${def.model}`, err);
+        console.warn(`[MINGZHU] 模型加载失败，先用立绘：${def.model}`, err);
+        try { return await loadStandee(def); } catch { /* 立绘也没有，才用代码小人 */ }
       }
     }
     return buildFigure(def);
@@ -929,6 +930,7 @@ export class Stage {
     const ex = this.exhibit;
     if (ex) {
       ex.figure.tick?.(t, dt);
+      ex.figure.face?.(this.camera);
       ex.eggs.forEach((e) => e?.tick(t));
       if (ex.base.userData.spin) ex.base.userData.spin.rotation.z = t * 0.12;
       if (this.mode === 'inspect') {

@@ -21,3 +21,19 @@ export async function loadModel(def, wait = 20000) {
   if (gltf.animations?.length) { mixer = new THREE.AnimationMixer(model); mixer.clipAction(gltf.animations[0]).play(); }
   return { root, tick: (t, dt) => mixer?.update(dt) };
 }
+
+/* 模型没下载下来时的替身：同一个模型拍的立绘，始终朝着镜头。 */
+export async function loadStandee(def) {
+  const map = await new THREE.TextureLoader().loadAsync(`assets/img/face/${def.id}-full.webp?v=31`);
+  map.colorSpace = THREE.SRGBColorSpace;
+  const root = new THREE.Group();
+  const plane = new THREE.Mesh(new THREE.PlaneGeometry(2.2446, 2.8058), new THREE.MeshBasicMaterial({ map, transparent: true, alphaTest: 0.02, depthWrite: false, toneMapped: false, side: THREE.DoubleSide }));
+  plane.position.y = 1.25;
+  const at = new THREE.Vector3(), turn = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
+  root.add(plane);
+  return { root, tick() {}, face(camera) {
+    root.getWorldPosition(at);
+    turn.setFromAxisAngle(up, Math.atan2(camera.position.x - at.x, camera.position.z - at.z));
+    plane.quaternion.copy(root.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(turn));
+  } };
+}
