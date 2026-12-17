@@ -20,7 +20,7 @@ const isWide = () => innerWidth > 760;
 setFigureAccent(0xffb52e);
 await fontsReady(EGG_TEXT);
 const art = { ...await loadArt().catch((err) => { console.error('包装图没取到', err); return {}; }), labels: BOXES.map((b) => b.surface) };
-const FACE = Object.fromEntries(BOXES.map((b) => [b.id, `assets/img/face/${b.id}.webp?v=32`]));      // 头像，模型拍的
+const FACE = Object.fromEntries(BOXES.map((b) => [b.id, `assets/img/face/${b.id}.webp?v=33`]));      // 头像，模型拍的
 
 const store = {
   load() { try { return new Set(JSON.parse(localStorage.getItem(STORE) || '[]')); } catch { return new Set(); } },
@@ -459,7 +459,7 @@ function openFinale() {
   photo.innerHTML = '';
   const im = new Image();
   im.alt = PERSON.name;
-  im.src = PERSON.photo || 'assets/img/face/mingzhu.webp?v=32';       // 没放照片时用她本人的模型
+  im.src = PERSON.photo || 'assets/img/face/mingzhu.webp?v=33';       // 没放照片时用她本人的模型
   photo.appendChild(im);
   $('#fnName').textContent = PERSON.name;
   $('#fnFace').textContent = PERSON.surface;
@@ -493,7 +493,8 @@ function mold(soon = 0) {
     if (!$('#ugc').classList.contains('on')) return;
     ugc.view ??= new AvatarView($('#ugGl'));
     ugc.traits = readTraits(ugc.tags.map((t) => t.trait), $('#ugWords').value);
-    ugc.view.set({ look: ugc.look, traits: ugc.traits, world: ugc.skin });
+    $('#ugBox').classList.add('load');
+    ugc.ready = ugc.view.set({ look: ugc.look, traits: ugc.traits, world: ugc.skin }).then(() => { $('#ugBox').classList.remove('load'); });
     ugc.view.start();
     $('#ugBox').dataset.skin = ugc.skin;
     const said = readTraits([], $('#ugWords').value).filter((k) => ugc.traits.includes(k));
@@ -523,7 +524,7 @@ $('.ug-skin').addEventListener('click', (e) => {
   mold();
 });
 /* 手动微调 */
-const KNOB = { hair: '发型', fringe: '刘海', glasses: '眼镜', hairColor: '发色', skin: '肤色', cloth: '衣服' };
+const KNOB = { hair: '发型', fringe: '刘海', glasses: '眼镜', hairColor: '发色', skin: '肤色', cloth: '外套', pants: '裤子' };
 function renderKnobs() {
   $('#ugKnobs').innerHTML = Object.entries(KNOB).map(([k, name]) => {
     const color = typeof OPTIONS[k][0] === 'string', now = ugc.look[k];
@@ -554,6 +555,7 @@ $('#ugPhoto').addEventListener('change', async (e) => {
     if (job !== photoJob) return;
     if (!r.ok) { seen.textContent = r.why === 'open' ? '这张照片打不开，换成 JPG 或 PNG 试试。' : '没找到正脸。换一张正面、亮一点的，或者在下面自己捏。'; $('#ugMore').open = true; return; }
     ugc.seen = r.look;
+    if (r.look.fringe === 'none') r.look.fringe = 'side';
     ugc.look = { ...ugc.look, ...r.look };
     const nm = (k) => OPTIONS[k].find((o) => o[0] === ugc.look[k])[1];
     seen.textContent = `看到了：${nm('hair')}、${nm('fringe')}、${nm('glasses')}，${r.look.cloth ? '发色、肤色和衣服颜色' : '发色和肤色'}也照着配了。头发扎起来的，在下面改一下发型。`;
@@ -571,7 +573,7 @@ $('#ugForm').addEventListener('submit', async (e) => {
   go.disabled = true;
   go.textContent = '正在打印…';
   try {
-    clearTimeout(moldTimer); mold(); await wait(60);
+    clearTimeout(moldTimer); mold(); await wait(60); await ugc.ready;
     $('#ugImg').src = await makePoster({ name: $('#ugName').value, words: $('#ugWords').value, file: ugc.file, tags: ugTags(), skin: ugc.skin, figure: ugc.view.shot() });
     $('#ugSave').textContent = isWide() ? '右键保存图片，发给朋友' : '长按图片保存，发到朋友圈';
     $('#ugc').classList.add('done');

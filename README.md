@@ -116,7 +116,7 @@
 
 ## 改完代码看不到变化？
 
-浏览器会缓存旧文件。把 `index.html`、`play.html` 和 `js/` 里所有的 `v=32` 一起换成更大的数字（比如 `v=33`），再刷新。
+浏览器会缓存旧文件。把 `index.html`、`play.html` 和 `js/` 里所有的 `v=33` 一起换成更大的数字（比如 `v=34`），再刷新。
 
 改了文案，最好再跑一次 `tools/font_subset.py`（用法写在文件开头），把新用到的字收进小字体文件，打开会更快；不跑也能正常显示。
 
@@ -129,4 +129,10 @@
 
 ## 按照片捏小人
 
-“测测我”里传的照片只在访客自己的浏览器里处理，不上传、不保存。`js/face.js` 读肤色、发色、发型、眼镜和衣服颜色，`js/avatar.js` 把它们和标签、一句话描述捏成 3D 小人。识别用的是 [face-api](https://github.com/vladmandic/face-api)（MIT，`js/vendor/face-api/`）和 `assets/face/` 里两个小模型，选了照片才下载。
+“测测我”里传的照片只在访客自己的浏览器里处理，不上传、不保存。`js/face.js` 读肤色、发色、发型、眼镜和衣服颜色，`js/doll.js` 按这些特征给真模型换装，`js/avatar.js` 再配上标签和一句话描述对应的道具。识别用的是 [face-api](https://github.com/vladmandic/face-api)（MIT，`js/vendor/face-api/`）和 `assets/face/` 里两个小模型，选了照片才下载。
+
+小人和韩明珠用的是同一个模型：`tools/avatar_parts.py` 从 `assets/models/mingzhu.glb` 拆出身体、马尾、发圈、眼镜，修掉镜框印子，产出 `assets/avatar/doll.glb` 和颜色分区图 `mask.png`。换了 `mingzhu.glb` 才需要重跑，用法写在文件开头。
+
+- 加颜色：改 `js/avatar.js` 的 `OPTIONS`。加发型：在 `js/doll.js` 的 `hairParts` 里加一种。
+- 脸型、五官和衣服款式所有人一样，能变的是发型、刘海、发色、肤色、眼镜、外套和裤子颜色。
+- 模型没下载下来时，会退回用圆球圆柱拼的旧小人。

@@ -178,6 +178,7 @@ body[data-mode="inspect"] #panel { opacity: 1; pointer-events: auto; transform: 
 .ug-f small { font-size: 14px; line-height: 1.5; color: var(--dim); min-height: 1.5em; } .ug-f small:empty { display: none; }
 .ug-side { position: sticky; top: 0; }
 .ug-box { position: relative; aspect-ratio: 4 / 5; max-height: calc(100vh - 150px); width: 100%; border-radius: var(--r); overflow: hidden; background: radial-gradient(circle at 50% 46%, #7f93ff 0 42%, transparent 42.3%), #4157f5; } .ug-box[data-skin="y2036"] { background: radial-gradient(circle at 50% 46%, #fff3df 0 42%, transparent 42.3%), #f6cf9f; }
+.ug-box.load::before { content: "正在捏你的小人…"; position: absolute; z-index: 3; left: 0; right: 0; bottom: 20%; text-align: center; color: #fff; font-size: 17px; font-weight: 600; }
 .ug-box::after { content: ""; position: absolute; left: 16%; right: 16%; bottom: 7.5%; height: 9%; border-radius: 50%; background: #fff; box-shadow: 0 10px 0 var(--main); }
 .ug-box canvas { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; touch-action: pan-y; cursor: grab; transition: opacity .25s; } .ug-box canvas:active { cursor: grabbing; } .ug-box.busy canvas { opacity: .35; }
 .ug-box b { position: absolute; z-index: 2; right: 18px; top: 18px; max-width: 70%; padding: 8px 18px; border-radius: 99px; background: #fff; color: #14173d; font-size: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
