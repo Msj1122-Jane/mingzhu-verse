@@ -116,7 +116,7 @@
 
 ## 改完代码看不到变化？
 
-浏览器会缓存旧文件。把 `index.html`、`play.html` 和 `js/` 里所有的 `v=34` 一起换成更大的数字（比如 `v=34`），再刷新。
+浏览器会缓存旧文件。把 `index.html`、`play.html` 和 `js/` 里所有的 `v=35` 一起换成更大的数字（比如 `v=36`），再刷新。
 
 改了文案，最好再跑一次 `tools/font_subset.py`（用法写在文件开头），把新用到的字收进小字体文件，打开会更快；不跑也能正常显示。
 
@@ -129,14 +129,14 @@
 
 ## 按照片捏小人
 
-“测测我”里传的照片只在访客自己的浏览器里处理，不上传、不保存。`js/face.js` 读肤色、发色、发型、眼镜和衣服颜色，`js/doll.js` 按这些特征给真模型换装，`js/avatar.js` 再配上标签和一句话描述对应的道具。识别用的是 [face-api](https://github.com/vladmandic/face-api)（MIT，`js/vendor/face-api/`）和 `assets/face/` 里两个小模型，选了照片才下载。
+“测测我”里传的照片只在访客自己的浏览器里处理，不上传、不保存。`js/face.js` 读肤色、发色、发型、眼镜和衣服颜色，`js/doll.js` 按这些特征给真模型换装，`js/avatar.js` 再配上标签和一句话描述对应的道具。识别先用 `js/faceai.js` 里的 [MediaPipe](https://github.com/google-ai-edge/mediapipe)（Google，Apache-2.0）：478 点人脸加头发分割，程序和模型都在本站，首次约下载 9 MB，打开表单时就开始取。设备太旧或 45 秒内没下载成功，会自动换成原来的 face-api（MIT，约 1.9 MB）。`js/vendor/mediapipe/vision_bundle.mjs` 改过：去掉了它自带的使用统计上传。升级这个库时要重新去掉，否则会往 Google 发统计。
 
 小人和韩明珠用的是同一个模型：`tools/avatar_parts.py` 从 `assets/models/mingzhu.glb` 拆出身体、马尾、发圈、眼镜，修掉镜框印子，产出 `assets/avatar/doll.glb` 和颜色分区图 `mask.png`。换了 `mingzhu.glb` 才需要重跑，用法写在文件开头。
 
 - 加颜色：改 `js/avatar.js` 的 `OPTIONS`。加发型：在 `js/doll.js` 的 `hairParts` 里加一种。
-- 脸是照着每张照片现捏的：`js/face.js` 找出 68 个点，`js/facemold.js` 量出脸型、眼睛、眉毛、鼻子、嘴和平均脸差多少，把差别放大一点，重新画一张手办脸贴到模型上，再按脸型改下巴、脸颊和鼻子的形状。成品是手办风格的神似，不是照片复制。
+- 脸是照着每张照片现捏的：`js/face.js` 找出五官位置、头发区域、眼镜和胡子，`js/facemold.js` 量出脸型、眼睛、眉毛、鼻子、嘴和平均脸差多少，把差别放大一点，重新画一张手办脸贴到模型上，再按脸型改下巴、脸颊和鼻子的形状。成品是手办风格的神似，不是照片复制。
 - 没传照片时用模型原来的脸。衣服款式所有人一样。
 - 选“露额头”或“利落短发”时，`js/doll.js` 会拆掉原来的头发，换成光头加新头发。
 - `assets/avatar/face.png` 是没有五官的空白脸和深度图，由 `tools/avatar_face.py` 从 `doll.glb` 算出来。换了模型要重跑。
-- 照片里头发和背景或深色衣领连成一片时，发型可能认错，访客可以在下面自己改。
+- 侧脸可能找不到，会提示换照片。扎在脑后的头发正面看不见，会当成短发，访客可以在下面自己改。
 - 模型没下载下来时，会退回用圆球圆柱拼的旧小人。

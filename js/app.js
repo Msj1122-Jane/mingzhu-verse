@@ -20,7 +20,7 @@ const isWide = () => innerWidth > 760;
 setFigureAccent(0xffb52e);
 await fontsReady(EGG_TEXT);
 const art = { ...await loadArt().catch((err) => { console.error('包装图没取到', err); return {}; }), labels: BOXES.map((b) => b.surface) };
-const FACE = Object.fromEntries(BOXES.map((b) => [b.id, `assets/img/face/${b.id}.webp?v=34`]));      // 头像，模型拍的
+const FACE = Object.fromEntries(BOXES.map((b) => [b.id, `assets/img/face/${b.id}.webp?v=35`]));      // 头像，模型拍的
 
 const store = {
   load() { try { return new Set(JSON.parse(localStorage.getItem(STORE) || '[]')); } catch { return new Set(); } },
@@ -459,7 +459,7 @@ function openFinale() {
   photo.innerHTML = '';
   const im = new Image();
   im.alt = PERSON.name;
-  im.src = PERSON.photo || 'assets/img/face/mingzhu.webp?v=34';       // 没放照片时用她本人的模型
+  im.src = PERSON.photo || 'assets/img/face/mingzhu.webp?v=35';       // 没放照片时用她本人的模型
   photo.appendChild(im);
   $('#fnName').textContent = PERSON.name;
   $('#fnFace').textContent = PERSON.surface;
@@ -589,7 +589,10 @@ $('#ugForm').addEventListener('submit', async (e) => {
 });
 $('#ugEdit').addEventListener('click', () => { sound.tick(); $('#ugc').classList.remove('done'); ugc.view?.start(); });
 $('#btnUgc2').addEventListener('click', () => $('#btnUgc').click());
+/* 打开表单就悄悄把识别工具下载好，选照片时少等一会儿 */
+const warmFace = () => import('./faceai.js').then((m) => m.load()).catch(() => {});
 $('#btnUgc').addEventListener('click', () => {
+  warmFace();
   $('#ugc').classList.remove('done');
   sound.stopVoice();
   $('#finale').classList.remove('on');

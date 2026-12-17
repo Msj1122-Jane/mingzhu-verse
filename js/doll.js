@@ -10,8 +10,8 @@ let kit = null;
 export function loadDoll() {
   return kit ??= (async () => {
     const [gltf, mask] = await Promise.all([
-      new GLTFLoader().loadAsync('assets/avatar/doll.glb?v=34'),
-      new THREE.TextureLoader().loadAsync('assets/avatar/mask.png?v=34'),
+      new GLTFLoader().loadAsync('assets/avatar/doll.glb?v=35'),
+      new THREE.TextureLoader().loadAsync('assets/avatar/mask.png?v=35'),
     ]);
     mask.flipY = false; mask.colorSpace = THREE.NoColorSpace; mask.anisotropy = 4;
     const geo = {}; let map = null;
@@ -265,7 +265,7 @@ function makeGlasses(kind, x = 0.144) {
 export function makeDoll(k, look, hold = null, face = null) {
   const root = new THREE.Group(), C = (c) => new THREE.Color(c), col = { hair: C(look.hairColor), skin: C(look.skin).multiplyScalar(0.8), coat: C(look.cloth), pants: C(look.pants) };
   const P = k.P.slice(), N = k.N.slice(), style = look.hair;
-  const bare = !!face && (style === 'crop' || look.fringe === 'none'), mat = skinned(k, col, false, face, bare);
+  const bare = !!face && (style === 'crop' || style === 'bald' || look.fringe === 'none'), mat = skinned(k, col, false, face, bare);
   if (style === 'short' && !bare) for (let i = 0; i < P.length; i += 3) if (k.isHair[i / 3] && P[i + 2] > -0.12 && P[i + 1] < 1.4 && P[i + 1] > 1.1) P[i + 1] = 1.4 - (1.4 - P[i + 1]) * 0.42;
   const index = { ...k.index }; if (bare) index.body = bareIndex(k);
   if (style === 'short' && !bare) { const a = k.index.body.array, out = []; for (let i = 0; i < a.length; i += 3) { const d = [0, 1, 2].map((j) => P[a[i + j] * 3 + 1] - k.P[a[i + j] * 3 + 1]); if (Math.max(...d) - Math.min(...d) < 0.03) out.push(a[i], a[i + 1], a[i + 2]); } index.body = new THREE.BufferAttribute(new Uint16Array(out), 1); }
@@ -288,8 +288,8 @@ export function makeDoll(k, look, hold = null, face = null) {
     for (const n of ['tail', 'band']) { const o = part(n, n === 'tail' ? tailMat : mat); o.position.copy(from).negate(); h.add(o); } h.scale.set(1.15, 1.25, 1.15); root.add(h);
   }
   const hm = new THREE.MeshStandardMaterial({ map: strands(), userData: { keep: true }, color: col.hair.clone().multiplyScalar(1 / 0.45), roughness: 0.78, side: THREE.DoubleSide });
-  const hair = style === 'crop' ? [] : hairParts(style, bare ? 'none' : look.fringe, k.shell);
-  if (bare) { const sk = skullMesh(new THREE.MeshStandardMaterial({ map: face.map, roughness: 0.82, userData: { keep: true } })); reshape(sk.geometry.attributes.position.array, face.shape); root.add(sk); const nk = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.13, 0.26, 28, 1, true), new THREE.MeshStandardMaterial({ color: col.skin.clone().multiplyScalar(0.86), roughness: 0.82, side: THREE.DoubleSide })); nk.position.set(0, 1.2, -0.075); root.add(nk); hair.push(...cropParts(style, look.fringe)); }
+  const hair = style === 'crop' || style === 'bald' ? [] : hairParts(style, bare ? 'none' : look.fringe, k.shell);
+  if (bare) { const sk = skullMesh(new THREE.MeshStandardMaterial({ map: face.map, roughness: 0.82, userData: { keep: true } })); reshape(sk.geometry.attributes.position.array, face.shape); root.add(sk); const nk = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.13, 0.26, 28, 1, true), new THREE.MeshStandardMaterial({ color: col.skin.clone().multiplyScalar(0.86), roughness: 0.82, side: THREE.DoubleSide })); nk.position.set(0, 1.2, -0.075); root.add(nk); if (style !== 'bald') hair.push(...cropParts(style, look.fringe)); }
   for (const g of hair) { if (face) { const a = g.attributes.position.array; reshape(a, face.shape); } root.add(new THREE.Mesh(g, hm)); }
   if (FRAME[look.glasses] && (face || look.glasses === 'round')) root.add(makeGlasses(look.glasses, face ? face.shape.eye : 0.144));
   else if (look.glasses === 'silver') part('glass');

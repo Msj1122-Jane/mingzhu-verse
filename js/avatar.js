@@ -99,7 +99,7 @@ const MAKE = {
 
 export const LOOK0 = { hair: 'short', fringe: 'side', glasses: 'none', skin: '#f2cdb4', hairColor: '#2a2530', cloth: '#ffbf4d', pants: '#3b4058' };
 export const OPTIONS = {
-  hair: [['crop', '利落短发'], ['short', '短发'], ['bob', '齐耳'], ['long', '披肩'], ['low', '低马尾'], ['tail', '高马尾'], ['bun', '丸子头'], ['curly', '卷发']],
+  hair: [['crop', '利落短发'], ['bald', '光头'], ['short', '短发'], ['bob', '齐耳'], ['long', '披肩'], ['low', '低马尾'], ['tail', '高马尾'], ['bun', '丸子头'], ['curly', '卷发']],
   fringe: [['side', '斜刘海'], ['full', '齐刘海'], ['none', '露额头']],
   glasses: [['none', '不戴眼镜'], ['silver', '银框'], ['black', '黑框'], ['round', '圆框']],
   hairColor: ['#1f1d26', '#4a3026', '#7a4a2c', '#b98345', '#e3c27e', '#b5483a', '#8a8fa3', '#5d6bd8', '#e58bb0'],
@@ -169,7 +169,7 @@ export class AvatarView {
     const job = this.job = (this.job || 0) + 1;
     const kit = await loadDoll().catch((e) => { console.error('小人模型没下载下来', e); return null; });
     let face = null;      // 传了照片：照着捏脸。捏不出来就用原来的脸，不耽误生成
-    if (kit && (def.photo || def.look.hair === 'crop' || def.look.fringe === 'none')) face = await Promise.all([moldFace(def.photo, def.look), depthMap()]).then(([f, depth]) => ({ ...f, depth })).catch((e) => { console.error('脸没捏出来', e); return null; });
+    if (kit && (def.photo || def.look.hair === 'crop' || def.look.hair === 'bald' || def.look.fringe === 'none')) face = await Promise.all([moldFace(def.photo, def.look), depthMap()]).then(([f, depth]) => ({ ...f, depth })).catch((e) => { console.error('脸没捏出来', e); return null; });
     if (job !== this.job) { face?.map.dispose(); return this.ready; }
     this.face?.map.dispose(); this.face = face;
     if (this.fig) { this.scene.remove(this.fig.root); this.fig.free(); }
