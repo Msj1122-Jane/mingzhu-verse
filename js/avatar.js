@@ -4,6 +4,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { materialKit, buildBody, mesh, canvasTexture } from './figure.js';
 import { makeEgg } from './eggs.js';
 import { loadDoll, makeDoll } from './doll.js';
+import { moldFace, depthMap } from './facemold.js';
 
 /* ---- 特质：说到这些词，就配上对应的道具和表情 ----
    at：hand 拿在手里 / hold 双手捧着 / floor 放脚边 / float 飘在旁边；face：sleep 闭眼 smile 笑眼 */
@@ -98,8 +99,8 @@ const MAKE = {
 
 export const LOOK0 = { hair: 'short', fringe: 'side', glasses: 'none', skin: '#f2cdb4', hairColor: '#2a2530', cloth: '#ffbf4d', pants: '#3b4058' };
 export const OPTIONS = {
-  hair: [['short', '短发'], ['bob', '齐耳'], ['long', '披肩'], ['low', '低马尾'], ['tail', '高马尾'], ['bun', '丸子头'], ['curly', '卷发']],
-  fringe: [['side', '斜刘海'], ['full', '齐刘海']],
+  hair: [['crop', '利落短发'], ['short', '短发'], ['bob', '齐耳'], ['long', '披肩'], ['low', '低马尾'], ['tail', '高马尾'], ['bun', '丸子头'], ['curly', '卷发']],
+  fringe: [['side', '斜刘海'], ['full', '齐刘海'], ['none', '露额头']],
   glasses: [['none', '不戴眼镜'], ['silver', '银框'], ['black', '黑框'], ['round', '圆框']],
   hairColor: ['#1f1d26', '#4a3026', '#7a4a2c', '#b98345', '#e3c27e', '#b5483a', '#8a8fa3', '#5d6bd8', '#e58bb0'],
   skin: ['#fbe0cd', '#f2cdb4', '#e2b08c', '#c98f66', '#9a6642', '#6b4329'],
@@ -114,7 +115,7 @@ function partner(hex, world) {
   return world === 'cyber' ? 0xf3f5ff : 0xf1e6d2;
 }
 
-export function buildAvatar({ look, traits, world }, kit) {
+export function buildAvatar({ look, traits, world }, kit, molded = null) {
   const M = materialKit(world);
   for (const [k, c] of [['skin', look.skin], ['hair', look.hairColor], ['cloth', look.cloth]]) { M[k] = M[k].clone(); M[k].color.set(c); }
   M.cloth2 = M.cloth2.clone(); M.cloth2.color.setHex(partner(look.cloth, world));
@@ -125,7 +126,7 @@ export function buildAvatar({ look, traits, world }, kit) {
   const grip = put.find((p) => p[1] === 'hand' || p[1] === 'hold')?.[1];
   const face = traits.map((k) => TRAITS[k].face).find(Boolean);
   let body = null;
-  if (kit) root.add(makeDoll(kit, look, grip === 'hold' ? 'both' : grip === 'hand' ? 'hand' : null).root);
+  if (kit) root.add(makeDoll(kit, look, grip === 'hold' ? 'both' : grip === 'hand' ? 'hand' : null, molded).root);
   else {      // 真模型没下载下来时的替身
     const pose = {
       ...(grip === 'hold' ? { l: [-1.02, 0.4], r: [-1.02, -0.4] } : grip === 'hand' ? { l: [0.05, -0.22], r: [-1.45, 0.12] } : face === 'sleep' ? { l: [-0.12, -0.16], r: [-0.12, 0.16] } : { l: [0.05, -0.24], r: [-0.25, 2.35] }),
@@ -167,9 +168,12 @@ export class AvatarView {
   async set(def) {
     const job = this.job = (this.job || 0) + 1;
     const kit = await loadDoll().catch((e) => { console.error('小人模型没下载下来', e); return null; });
-    if (job !== this.job) return this.ready;
+    let face = null;      // 传了照片：照着捏脸。捏不出来就用原来的脸，不耽误生成
+    if (kit && (def.photo || def.look.hair === 'crop' || def.look.fringe === 'none')) face = await Promise.all([moldFace(def.photo, def.look), depthMap()]).then(([f, depth]) => ({ ...f, depth })).catch((e) => { console.error('脸没捏出来', e); return null; });
+    if (job !== this.job) { face?.map.dispose(); return this.ready; }
+    this.face?.map.dispose(); this.face = face;
     if (this.fig) { this.scene.remove(this.fig.root); this.fig.free(); }
-    this.fig = buildAvatar(def, kit); this.scene.add(this.fig.root); this.pop = 0;
+    this.fig = buildAvatar(def, kit, face); this.scene.add(this.fig.root); this.pop = 0;
     return !!kit;
   }
   frame(dt) {

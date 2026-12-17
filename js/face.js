@@ -58,6 +58,9 @@ export async function readFace(file) {
   const g = c.getContext('2d', { willReadFrequently: true });
   g.translate(200, 220); g.rotate(-ang); g.scale(z, z); g.translate(-(L[0] + R[0]) / 2, -(L[1] + R[1]) / 2);
   g.drawImage(src, 0, 0);
+  // 再摆正一张更大的，给捏脸用：两眼距离 150 像素
+  const fc = document.createElement('canvas'), FU = 150; fc.width = fc.height = 640;
+  const fg = fc.getContext('2d', { willReadFrequently: true }); fg.imageSmoothingQuality = 'high'; fg.translate(320, 260); fg.rotate(-ang); fg.scale(z * FU / 80 * k, z * FU / 80 * k); fg.translate(-(L[0] + R[0]) / 2 / k, -(L[1] + R[1]) / 2 / k); fg.drawImage(bmp, 0, 0);
   const D = g.getImageData(0, 0, CW, CH).data;
   const at = (x, y) => { x |= 0; y |= 0; if (x < 0 || y < 0 || x >= CW || y >= CH) return null; const i = (y * CW + x) * 4; return D[i + 3] < 200 ? null : [D[i], D[i + 1], D[i + 2]]; };
   const area = (x0, x1, y0, y1, st = 3) => { const o = []; for (let y = y0; y < y1; y += st) for (let x = x0; x < x1; x += st) { const p = at(x, y); if (p) o.push(p); } return o; };
@@ -66,7 +69,8 @@ export async function readFace(file) {
   const chin = Q[8][1], brow = Math.min(Q[19][1], Q[24][1]), jl = Q[2][0], jr = Q[14][0];
 
   // 肤色：两颊 + 鼻梁
-  const skin = medC([...area(Q[31][0] - 34, Q[31][0] - 12, Q[30][1] - 8, Q[33][1] + 10), ...area(Q[35][0] + 12, Q[35][0] + 34, Q[30][1] - 8, Q[33][1] + 10), ...area(194, 206, Q[28][1], Q[29][1] + 6)]) || [225, 185, 160];
+  const bright = (a) => { const b = [...a].sort((p, q) => q[0] + q[1] + q[2] - p[0] - p[1] - p[2]); return b.slice(b.length * 0.08 | 0, b.length * 0.6 | 0); };      // 笑纹和阴影会把肤色带暗，只看亮的一半
+  const skin = medC(bright([...area(Q[31][0] - 34, Q[31][0] - 12, Q[30][1] - 8, Q[33][1] + 10), ...area(Q[35][0] + 12, Q[35][0] + 34, Q[30][1] - 8, Q[33][1] + 10), ...area(194, 206, Q[28][1], Q[29][1] + 6)])) || [225, 185, 160];
   const skinL = lab(skin), isSkin = (p, t = 24) => { const q = lab(p); return Math.hypot((q[0] - skinL[0]) * 0.6, q[1] - skinL[1], q[2] - skinL[2]) < t; };
 
   // 额头往上找发际线，线上面一截就是头发
@@ -79,13 +83,17 @@ export async function readFace(file) {
     for (let d = 8; d < 34; d += 3) { const p = at(x, line - d); if (p) hp.push(p); }
   }
   const bald = lines.length < 7;
-  const hair = medC(hp) || [40, 34, 34], hairL = lab(hair);
+  let hair = medC(hp) || [40, 34, 34];
+  // 白发、浅发和皮肤太像时会一路找到背景上去：不像头发的颜色就换成紧贴额头上方那一截
+  const hh = hsl(hair), bgc = medC([...area(4, 60, 10, 90, 8), ...area(CW - 60, CW - 4, 10, 90, 8)]);
+  if (bgc && hh[1] > 0.3 && hh[0] > 0.15 && hh[0] < 0.92 && dist(lab(hair), lab(bgc)) < 30) { const c = medC(area(160, 240, brow - 84, brow - 64)) || [150, 142, 134], m = (c[0] + c[1] + c[2]) / 3; hair = c.map((v) => m * 1.08 + (v - m) * 0.3); }
+  const hairL = lab(hair);
   const isHair = (p) => dist(lab(p), hairL) < 21 && !isSkin(p, 12);
   const frac = (x0, x1, y0, y1) => { const a = area(x0, x1, y0, y1); return a.length > 12 ? a.filter(isHair).length / a.length : 0; };
 
   // 刘海
   const open = med(lines.map((l) => l[1]).concat(0)), left = med(lines.filter((l) => l[0] < 190).map((l) => l[1]).concat(0)), right = med(lines.filter((l) => l[0] > 210).map((l) => l[1]).concat(0));
-  const fringe = bald ? 'none' : open < 20 ? 'full' : Math.abs(left - right) > 26 ? 'side' : 'none';
+  const fringe = bald ? 'none' : open < 24 ? 'full' : open < 42 || Math.abs(left - right) > 26 ? 'side' : 'none';
 
   // 长短：看下巴两侧、肩膀两侧还有没有头发。背景和头发一个颜色时不敢乱猜
   const bg = [frac(0, 24, 40, 200), frac(CW - 24, CW, 40, 200)], clear = Math.max(...bg) < 0.5;
@@ -93,7 +101,7 @@ export async function readFace(file) {
   const jaw = pair(Q[48][1] - 8, chin - 4, 40, -4), neck = pair(chin + 6, chin + 50, 46, 12), sho = pair(chin + 70, chin + 130, 60, 40);
   const wide = (frac(40, 88, 170, 300) + frac(312, 360, 170, 300)) / 2;      // 齐眼高度、离脸还很远的地方也是头发 = 蓬松
   const top = frac(175, 225, brow - 190, brow - 150), topSide = Math.max(frac(90, 130, brow - 190, brow - 150), frac(270, 310, brow - 190, brow - 150));
-  let style = 'short';
+  let style = 'crop';      // 头发没过下巴、也没垂在两侧
   if (clear || jaw > 0.2) {
     if (jaw > 0.45 && sho > 0.34 && neck > 0.3) style = 'long';
     else if (clear && jaw > 0.45 && wide > 0.3) style = 'curly';
@@ -118,6 +126,7 @@ export async function readFace(file) {
   bmp.close?.();
   return {
     ok: true,
+    photo: { canvas: fc, cx: 320, cy: 260, unit: FU, q: Q.map(([x, y]) => [(x - 200) / 80, (y - 220) / 80]), glasses: glass, browHidden: !bald && open < 12 },
     look: { hair: style, fringe, glasses, skin: toySkin(skin), hairColor: toyHair(hair), ...(cloth ? { cloth: toyCloth(cloth) } : {}) },
     debug: { canvas: c, open, left, right, jaw, neck, sho, wide, top, topSide, bg, lo, no, bs, bald, score: hit.detection.score, skin, hair, cloth },
   };

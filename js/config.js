@@ -25,7 +25,7 @@ export const PERSON = {
   name: '韩明珠',
   nameEn: 'HAN MINGZHU',
   photo: null,            // 例：'assets/img/mingzhu.jpg'（竖版 3:4 最佳）
-  model: 'assets/models/mingzhu.glb?v=33', modelRotY: -Math.PI / 2,      // 她本人的模型：首页主角、核心拆解图、结尾页
+  model: 'assets/models/mingzhu.glb?v=34', modelRotY: -Math.PI / 2,      // 她本人的模型：首页主角、核心拆解图、结尾页
   qr: null,               // 例：'assets/img/wechat-qr.png'
   surface: '安静高冷模范生',
   closing: '第一眼看到的，只是包装。',
@@ -71,7 +71,7 @@ export const SYS = {
    from / ms 是起止毫秒（tools/voice_join.py 会打印），ai: true 的段落字幕带“AI 复刻”标注，其余是她本人原声。
    extra：固定摆在手办身上的小道具。
    cut：模型里和台词无关的道具，圈出来去掉；signs：模型招牌上糊掉的字，用清楚的牌子盖住。 */
-const V = 33;
+const V = 34;
 const TURN = -Math.PI / 2;          // 这批模型脸朝侧面，转正
 export const BOXES = [
   {

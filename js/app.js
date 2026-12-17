@@ -20,7 +20,7 @@ const isWide = () => innerWidth > 760;
 setFigureAccent(0xffb52e);
 await fontsReady(EGG_TEXT);
 const art = { ...await loadArt().catch((err) => { console.error('包装图没取到', err); return {}; }), labels: BOXES.map((b) => b.surface) };
-const FACE = Object.fromEntries(BOXES.map((b) => [b.id, `assets/img/face/${b.id}.webp?v=33`]));      // 头像，模型拍的
+const FACE = Object.fromEntries(BOXES.map((b) => [b.id, `assets/img/face/${b.id}.webp?v=34`]));      // 头像，模型拍的
 
 const store = {
   load() { try { return new Set(JSON.parse(localStorage.getItem(STORE) || '[]')); } catch { return new Set(); } },
@@ -459,7 +459,7 @@ function openFinale() {
   photo.innerHTML = '';
   const im = new Image();
   im.alt = PERSON.name;
-  im.src = PERSON.photo || 'assets/img/face/mingzhu.webp?v=33';       // 没放照片时用她本人的模型
+  im.src = PERSON.photo || 'assets/img/face/mingzhu.webp?v=34';       // 没放照片时用她本人的模型
   photo.appendChild(im);
   $('#fnName').textContent = PERSON.name;
   $('#fnFace').textContent = PERSON.surface;
@@ -483,7 +483,7 @@ $('#btnTake').addEventListener('click', () => { sound.tick(); openFinale(); });
 /* ======================================================================
    UGC 复刻
    ====================================================================== */
-const ugc = { tags: [], skin: 'cyber', file: null, look: { ...LOOK0 }, traits: [], view: null };
+const ugc = { tags: [], skin: 'cyber', file: null, look: { ...LOOK0 }, traits: [], view: null, photo: null };
 const ugTags = () => (ugc.tags.length ? ugc.tags : [UGC.tags.find((t) => t.trait === ugc.traits[0]) || UGC.tags[0]]);
 let moldTimer = 0;
 /* 长相、标签、描述任何一样变了，就重新捏一次 */
@@ -494,7 +494,7 @@ function mold(soon = 0) {
     ugc.view ??= new AvatarView($('#ugGl'));
     ugc.traits = readTraits(ugc.tags.map((t) => t.trait), $('#ugWords').value);
     $('#ugBox').classList.add('load');
-    ugc.ready = ugc.view.set({ look: ugc.look, traits: ugc.traits, world: ugc.skin }).then(() => { $('#ugBox').classList.remove('load'); });
+    ugc.ready = ugc.view.set({ look: ugc.look, traits: ugc.traits, world: ugc.skin, photo: ugc.photo }).then(() => { $('#ugBox').classList.remove('load'); });
     ugc.view.start();
     $('#ugBox').dataset.skin = ugc.skin;
     const said = readTraits([], $('#ugWords').value).filter((k) => ugc.traits.includes(k));
@@ -554,11 +554,10 @@ $('#ugPhoto').addEventListener('change', async (e) => {
     const r = await (await import('./face.js')).readFace(file);
     if (job !== photoJob) return;
     if (!r.ok) { seen.textContent = r.why === 'open' ? '这张照片打不开，换成 JPG 或 PNG 试试。' : '没找到正脸。换一张正面、亮一点的，或者在下面自己捏。'; $('#ugMore').open = true; return; }
-    ugc.seen = r.look;
-    if (r.look.fringe === 'none') r.look.fringe = 'side';
+    ugc.seen = r.look; ugc.photo = r.photo;
     ugc.look = { ...ugc.look, ...r.look };
     const nm = (k) => OPTIONS[k].find((o) => o[0] === ugc.look[k])[1];
-    seen.textContent = `看到了：${nm('hair')}、${nm('fringe')}、${nm('glasses')}，${r.look.cloth ? '发色、肤色和衣服颜色' : '发色和肤色'}也照着配了。头发扎起来的，在下面改一下发型。`;
+    seen.textContent = `照着你的脸捏好了：${(await import('./facemold.js')).describe(r.photo).join('、')}，${nm('hair')}、${nm('fringe')}${r.look.glasses === 'none' ? '' : `、${nm('glasses')}`}。头发不对的话，在下面改一下。`;
     renderKnobs(); mold();
     sound.toggle();
   } catch (err) {
