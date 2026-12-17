@@ -1,7 +1,27 @@
 /* 更准的识别：MediaPipe 人脸 478 点 + 头发分割（Google，Apache-2.0），都放在自己网站里，在访客的设备上运行。
-   js/vendor/mediapipe 里的程序去掉了使用统计上传，不会往外发任何东西。
+   程序去掉了使用统计上传，不会往外发任何东西。许可证在 js/vendor/mediapipe/LICENSE。
    设备太旧、下载失败时 face.js 会改用原来的小模型。 */
-const BASE = new URL('..', import.meta.url), V = '?v=35';
+const BASE = new URL('..', import.meta.url), V = '?v=36';
+/* 识别工具切成了小块（tools/pack_ai.py）。网不稳时断了哪块只补哪块，已经下好的不重来 */
+const PACK = {"parts": 21, "total": 8325932, "files": [156600, 336883, 14754812, 3758596, 781618]};
+const got = []; let bytes = 0, opened = null, ready = false;
+export const progress = () => Math.min(99, Math.floor(bytes / PACK.total * 100));
+export const isReady = () => ready;
+async function part(i) {
+  for (let n = 0; !got[i]; n++) {
+    const stop = new AbortController(); let timer, mine = 0; const alive = () => { clearTimeout(timer); timer = setTimeout(() => stop.abort(), 15000); };      // 15 秒没动静就重来
+    try {
+      alive(); const r = await fetch(new URL(`assets/ai/${String(i).padStart(2, '0')}.bin${V}`, BASE), { signal: stop.signal }); if (!r.ok) throw new Error('HTTP ' + r.status);
+      const list = [], rd = r.body.getReader(); for (;;) { const { done, value } = await rd.read(); if (done) break; alive(); list.push(value); mine += value.length; bytes += value.length; }
+      if (mine !== Math.min(400000, PACK.total - i * 400000)) throw new Error('没下完整'); got[i] = new Blob(list);
+    } catch (e) { bytes -= mine; if (n >= 5) throw e; await new Promise((ok) => setTimeout(ok, 600 * (n + 1))); } finally { clearTimeout(timer); }
+  }
+}
+const unpack = () => opened ??= (async () => {
+  let next = 0; await Promise.all([0, 1, 2, 3].map(async () => { while (next < PACK.parts) await part(next++); }));
+  const all = new Uint8Array(await new Response(new Blob(got).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()); got.length = 0; let o = 0;
+  return PACK.files.map((n) => all.subarray(o, o += n));
+})().catch((e) => { opened = null; throw e; });
 let lib = null, boards = [];
 /* 手机切去拍照再回来，浏览器可能收回显卡资源，这时识别会悄悄失灵。发现了就重开一份 */
 const lost = () => boards.some((c) => c.getContext('webgl2')?.isContextLost());
@@ -10,11 +30,11 @@ export function load() {
   if (lib && lost()) reset();
   return lib ??= (async () => {
     boards = [0, 1].map(() => document.createElement('canvas')); const [c1, c2] = boards;
-    const { FaceLandmarker, ImageSegmenter } = await import('./vendor/mediapipe/vision_bundle.mjs');
-    const at = (p) => new URL(p + V, BASE).href, files = { wasmLoaderPath: at('js/vendor/mediapipe/vision_wasm_internal.js'), wasmBinaryPath: at('js/vendor/mediapipe/vision_wasm_internal.wasm') };
-    const face = await FaceLandmarker.createFromOptions(files, { canvas: c1, baseOptions: { modelAssetPath: at('assets/face/face_landmarker.task'), delegate: 'CPU' }, runningMode: 'IMAGE', numFaces: 4, minFaceDetectionConfidence: 0.4, minFacePresenceConfidence: 0.4, outputFaceBlendshapes: true, outputFacialTransformationMatrixes: true });
-    const hair = await ImageSegmenter.createFromOptions(files, { canvas: c2, baseOptions: { modelAssetPath: at('assets/face/hair_segmenter.tflite'), delegate: 'CPU' }, runningMode: 'IMAGE', outputCategoryMask: false, outputConfidenceMasks: true });
-    return { face, hair };
+    const [mjs, js, wasm, faceModel, hairModel] = await unpack(), link = (b, type) => URL.createObjectURL(new Blob([b], { type }));
+    const { FaceLandmarker, ImageSegmenter } = await import(link(mjs, 'text/javascript')), files = { wasmLoaderPath: link(js, 'text/javascript'), wasmBinaryPath: link(wasm, 'application/wasm') };
+    const face = await FaceLandmarker.createFromOptions(files, { canvas: c1, baseOptions: { modelAssetBuffer: faceModel.slice(), delegate: 'CPU' }, runningMode: 'IMAGE', numFaces: 4, minFaceDetectionConfidence: 0.4, minFacePresenceConfidence: 0.4, outputFaceBlendshapes: true, outputFacialTransformationMatrixes: true });
+    const hair = await ImageSegmenter.createFromOptions(files, { canvas: c2, baseOptions: { modelAssetBuffer: hairModel.slice(), delegate: 'CPU' }, runningMode: 'IMAGE', outputCategoryMask: false, outputConfidenceMasks: true });
+    ready = true; return { face, hair };
   })().catch((e) => { lib = null; throw e; });
 }
 

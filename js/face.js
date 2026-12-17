@@ -47,28 +47,32 @@ function crop(bmp, b) { const c = document.createElement('canvas'), k = Math.min
 
 /* 把脸摆正、缩放到固定大小：两眼固定在 (160,220) 和 (240,220)，后面就能按位置取色 */
 const CW = 400, CH = 640;
-export async function readFace(file) {
+export async function readFace(file, patience = 12000) {
   let bmp = await bitmapOf(file);
   if (!bmp) return { ok: false, why: 'open' };
-  let ai = null, hit = null, mask = null, { k, src } = shrink(bmp);
+  let ai = null, hit = null, mask = null, quick = false, { k, src } = shrink(bmp);
   try {
-    const A = await import('./faceai.js'), job = (async () => {
-      await A.load(); let cut = null, r = await A.findFace(src), W = bmp.width, H = bmp.height;
+    const A = await import('./faceai.js');
+    // 准的那个还没下好就不干等，先用小模型捏一个；app.js 等它下好再重捏
+    if (await Promise.race([A.load().then(() => false), new Promise((ok) => setTimeout(ok, patience, true))])) { quick = true; throw new Error('准的识别工具还在下载'); }
+    const job = (async () => {
+      let cut = null, r = await A.findFace(src), W = bmp.width, H = bmp.height;
       // 全身照、合影里脸太小，整张看不到就分块找
       if (!r) for (const part of [0.6, 0.38]) { const w = Math.min(W, H) * part, nx = Math.max(2, Math.ceil(W / w * 1.6)), ny = Math.max(2, Math.ceil(H / w * 1.6)); let best = 0; for (let a = 0; a < nx * ny; a++) { const box = [(W - w) * (a % nx) / (nx - 1), (H - w) * (a / nx | 0) / (ny - 1), w, w], t = shrink(bmp, box), q = await A.findFace(t.src); if (q && q.px / t.k > best) { best = q.px / t.k; cut = eyeBox(q, t.k, box); } } if (cut) break; }
       else if (r.px < 85) cut = eyeBox(r, k, [0, 0]);      // 脸偏小：凑近再量一次
       if (cut) { const t = shrink(bmp, cut), q = await A.findFace(t.src); if (q) { const old = bmp; bmp = crop(old, cut); old.close?.(); ({ k, src } = shrink(bmp)); r = await A.findFace(src) || null; } else if (!r) return null; }
       if (r) mask = await A.hairMask(src); return r;
     })();
-    ai = await Promise.race([job, new Promise((_, no) => setTimeout(() => no(new Error('超时')), 45000))]);
+    ai = await Promise.race([job, new Promise((_, no) => setTimeout(() => no(new Error('超时')), 20000))]);
     // 没找到就让小模型再看一眼，它也找不到才算没有
   } catch (e) { ai = null; mask = null; console.warn('改用小模型识别', e); }
-  const f = ai ? null : await load();
+  const wait = () => { bmp.close?.(); return readFace(file, 120000); };      // 小模型也不行，就等准的那个
+  const f = ai ? null : await load().catch((e) => { if (quick) return null; throw e; }); if (!ai && !f) return wait();
   if (!ai) for (const inputSize of [416, 224, 608]) {
     hit = await f.detectSingleFace(src, new f.TinyFaceDetectorOptions({ inputSize, scoreThreshold: 0.35 })).withFaceLandmarks();
     if (hit) break;
   }
-  if (!ai && !hit) return { ok: false, why: 'face' };
+  if (!ai && !hit) return quick ? wait() : { ok: false, why: 'face' };
   const P = ai ? ai.P.map(([x, y]) => ({ x, y })) : hit.landmarks.positions, mid = (a, b) => { const q = P.slice(a, b); return [q.reduce((s, p) => s + p.x, 0) / q.length, q.reduce((s, p) => s + p.y, 0) / q.length]; };
   const L = mid(36, 42), R = mid(42, 48), ang = Math.atan2(R[1] - L[1], R[0] - L[0]), z = 80 / Math.hypot(R[0] - L[0], R[1] - L[1]);
   const c = document.createElement('canvas'); c.width = CW; c.height = CH;
@@ -147,7 +151,7 @@ export async function readFace(file) {
   const all = area(90, 310, Math.min(CH - 60, chin + 95), CH, 5), cloth = cl.length > 40 ? medC(cl) : all.length > 60 ? medC(all) : null;
   bmp.close?.();
   return {
-    ok: true,
+    ok: true, quick,
     photo: photoOf(glass, !bald && open < 12),
     look: { hair: style, fringe, glasses, skin: toySkin(skin), hairColor: toyHair(hair), ...(cloth ? { cloth: toyCloth(cloth) } : {}) },
     debug: { canvas: c, open, left, right, jaw, neck, sho, wide, top, topSide, bg, bald, score: hit.detection.score, skin, hair, cloth },

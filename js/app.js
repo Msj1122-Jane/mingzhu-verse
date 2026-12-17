@@ -20,7 +20,7 @@ const isWide = () => innerWidth > 760;
 setFigureAccent(0xffb52e);
 await fontsReady(EGG_TEXT);
 const art = { ...await loadArt().catch((err) => { console.error('包装图没取到', err); return {}; }), labels: BOXES.map((b) => b.surface) };
-const FACE = Object.fromEntries(BOXES.map((b) => [b.id, `assets/img/face/${b.id}.webp?v=35`]));      // 头像，模型拍的
+const FACE = Object.fromEntries(BOXES.map((b) => [b.id, `assets/img/face/${b.id}.webp?v=36`]));      // 头像，模型拍的
 
 const store = {
   load() { try { return new Set(JSON.parse(localStorage.getItem(STORE) || '[]')); } catch { return new Set(); } },
@@ -459,7 +459,7 @@ function openFinale() {
   photo.innerHTML = '';
   const im = new Image();
   im.alt = PERSON.name;
-  im.src = PERSON.photo || 'assets/img/face/mingzhu.webp?v=35';       // 没放照片时用她本人的模型
+  im.src = PERSON.photo || 'assets/img/face/mingzhu.webp?v=36';       // 没放照片时用她本人的模型
   photo.appendChild(im);
   $('#fnName').textContent = PERSON.name;
   $('#fnFace').textContent = PERSON.surface;
@@ -549,21 +549,30 @@ $('#ugPhoto').addEventListener('change', async (e) => {
   ugc.file = file;
   $('#ugPhotoName').textContent = '换一张照片';
   seen.textContent = '正在看照片…第一次要多等几秒';
+  const tick = setInterval(async () => { const A = await import('./faceai.js'); if (job === photoJob && !A.isReady() && /^正在/.test(seen.textContent)) seen.textContent = `正在下载识别工具 ${A.progress()}%，只有第一次要等`; }, 500);
   $('#ugBox').classList.add('busy');
   try {
     const r = await (await import('./face.js')).readFace(file);
     if (job !== photoJob) return;
+    clearInterval(tick);
     if (!r.ok) { seen.textContent = r.why === 'open' ? '这张照片打不开，换成 JPG 或 PNG 试试。' : '没找到正脸。换一张正面、亮一点的，或者在下面自己捏。'; $('#ugMore').open = true; return; }
-    ugc.seen = r.look; ugc.photo = r.photo;
-    ugc.look = { ...ugc.look, ...r.look };
-    const nm = (k) => OPTIONS[k].find((o) => o[0] === ugc.look[k])[1];
-    seen.textContent = `照着你的脸捏好了：${(await import('./facemold.js')).describe(r.photo).join('、')}，${nm('hair')}、${nm('fringe')}${r.look.glasses === 'none' ? '' : `、${nm('glasses')}`}。头发不对的话，在下面改一下。`;
-    renderKnobs(); mold();
+    const put = async (r) => {
+      ugc.seen = r.look; ugc.photo = r.photo;
+      ugc.look = { ...ugc.look, ...r.look };
+      const nm = (k) => OPTIONS[k].find((o) => o[0] === ugc.look[k])[1];
+      seen.textContent = `照着你的脸捏好了：${(await import('./facemold.js')).describe(r.photo).join('、')}，${nm('hair')}、${nm('fringe')}${r.look.glasses === 'none' ? '' : `、${nm('glasses')}`}。头发不对的话，在下面改一下。`;
+      renderKnobs(); mold();
+    };
+    await put(r);
     sound.toggle();
+    if (r.quick) {      // 先用小模型捏的。准的下好以后，没改过发型、还没打印就自动换上
+      const before = JSON.stringify(ugc.look); seen.textContent += '更准的识别还在下载，好了会自动再捏一次。';
+      import('./faceai.js').then((m) => m.load()).then(() => import('./face.js')).then((m) => m.readFace(file)).then((b) => { if (b.ok && !b.quick && job === photoJob && before === JSON.stringify(ugc.look) && !$('#ugc').classList.contains('done')) return put(b); seen.textContent = seen.textContent.replace('更准的识别还在下载，好了会自动再捏一次。', ''); }).catch(() => { seen.textContent = seen.textContent.replace('更准的识别还在下载，好了会自动再捏一次。', ''); });
+    }
   } catch (err) {
     console.error('照片识别失败', err);
     if (job === photoJob) { seen.textContent = '识别工具没下载完整，检查网络后重新选一次照片，或者在下面自己捏。'; $('#ugMore').open = true; }
-  } finally { if (job === photoJob) $('#ugBox').classList.remove('busy'); e.target.value = ''; }
+  } finally { clearInterval(tick); if (job === photoJob) $('#ugBox').classList.remove('busy'); e.target.value = ''; }
 });
 $('#ugForm').addEventListener('submit', async (e) => {
   e.preventDefault();

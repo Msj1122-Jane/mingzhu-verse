@@ -116,7 +116,7 @@
 
 ## 改完代码看不到变化？
 
-浏览器会缓存旧文件。把 `index.html`、`play.html` 和 `js/` 里所有的 `v=35` 一起换成更大的数字（比如 `v=36`），再刷新。
+浏览器会缓存旧文件。把 `index.html`、`play.html` 和 `js/` 里所有的 `v=36` 一起换成更大的数字（比如 `v=37`），再刷新。
 
 改了文案，最好再跑一次 `tools/font_subset.py`（用法写在文件开头），把新用到的字收进小字体文件，打开会更快；不跑也能正常显示。
 
@@ -129,7 +129,9 @@
 
 ## 按照片捏小人
 
-“测测我”里传的照片只在访客自己的浏览器里处理，不上传、不保存。`js/face.js` 读肤色、发色、发型、眼镜和衣服颜色，`js/doll.js` 按这些特征给真模型换装，`js/avatar.js` 再配上标签和一句话描述对应的道具。识别先用 `js/faceai.js` 里的 [MediaPipe](https://github.com/google-ai-edge/mediapipe)（Google，Apache-2.0）：478 点人脸加头发分割，程序和模型都在本站，首次约下载 9 MB，打开表单时就开始取。设备太旧或 45 秒内没下载成功，会自动换成原来的 face-api（MIT，约 1.9 MB）。`js/vendor/mediapipe/vision_bundle.mjs` 改过：去掉了它自带的使用统计上传。升级这个库时要重新去掉，否则会往 Google 发统计。
+“测测我”里传的照片只在访客自己的浏览器里处理，不上传、不保存。`js/face.js` 读肤色、发色、发型、眼镜和衣服颜色，`js/doll.js` 按这些特征给真模型换装，`js/avatar.js` 再配上标签和一句话描述对应的道具。识别先用 `js/faceai.js` 里的 [MediaPipe](https://github.com/google-ai-edge/mediapipe)（Google，Apache-2.0）：478 点人脸加头发分割，首次约下载 8 MB，打开表单时就开始取。程序和模型压缩后切成 21 小块放在 `assets/ai/`，网断了只补断的那块。12 秒内没下完，先用原来的 face-api（MIT，约 1.9 MB）捏一个，准的下好后自动重捏。
+
+升级 MediaPipe：从 npm 和 Google 官网下载那五个文件，在 `vision_bundle.mjs` 里去掉自带的使用统计上传（搜 `odml.pa.googleapis.com`，把它所在的 `flush` 改成直接清空），再跑 `tools/pack_ai.py`。
 
 小人和韩明珠用的是同一个模型：`tools/avatar_parts.py` 从 `assets/models/mingzhu.glb` 拆出身体、马尾、发圈、眼镜，修掉镜框印子，产出 `assets/avatar/doll.glb` 和颜色分区图 `mask.png`。换了 `mingzhu.glb` 才需要重跑，用法写在文件开头。
 
